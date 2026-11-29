@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "genesiss2",
+  "version": "${version}",
+  "name": "GenesisS2",
+  "description": "GenesisS2 resources type shit",
+  "authors": [],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/genesiss2/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.FoxyWoxy.genesiss2.Genesiss2"
+    ]
+  },
+  "mixins": [
+    "genesiss2.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}

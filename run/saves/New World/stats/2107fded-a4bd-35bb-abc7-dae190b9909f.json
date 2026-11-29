@@ -1,0 +1,74 @@
+{
+  "stats": {
+    "minecraft:killed": {
+      "minecraft:horse": 7,
+      "minecraft:skeleton": 1,
+      "minecraft:turtle": 1,
+      "minecraft:creeper": 1,
+      "minecraft:pig": 8,
+      "minecraft:sheep": 16,
+      "minecraft:cow": 5,
+      "minecraft:bat": 1
+    },
+    "minecraft:picked_up": {
+      "minecraft:dirt": 73,
+      "minecraft:firefly_bush": 1,
+      "minecraft:clay_ball": 8,
+      "minecraft:brown_wool": 1,
+      "minecraft:white_wool": 3,
+      "minecraft:wheat_seeds": 8,
+      "minecraft:mutton": 3,
+      "minecraft:bow": 2,
+      "minecraft:leather": 6,
+      "minecraft:bone": 1,
+      "minecraft:arrow": 1,
+      "minecraft:beef": 4
+    },
+    "minecraft:custom": {
+      "minecraft:time_since_rest": 21523,
+      "minecraft:walk_one_cm": 17291,
+      "minecraft:leave_game": 1,
+      "minecraft:horse_one_cm": 635,
+      "minecraft:walk_under_water_one_cm": 1147,
+      "minecraft:mob_kills": 40,
+      "minecraft:play_time": 21523,
+      "minecraft:damage_dealt": 5842,
+      "minecraft:jump": 286,
+      "minecraft:time_since_death": 21523,
+      "minecraft:drop": 19,
+      "minecraft:sprint_one_cm": 32578,
+      "minecraft:total_world_time": 21596,
+      "minecraft:swim_one_cm": 4451,
+      "minecraft:fly_one_cm": 399465,
+      "minecraft:walk_on_water_one_cm": 941,
+      "minecraft:crouch_one_cm": 3,
+      "minecraft:sneak_time": 19
+    },
+    "minecraft:dropped": {
+      "minecraft:powered_rail": 1,
+      "minecraft:bow": 2,
+      "minecraft:bone": 1,
+      "minecraft:beef": 2,
+      "minecraft:clay_ball": 8,
+      "minecraft:white_wool": 3,
+      "minecraft:dirt": 73,
+      "minecraft:leather": 2,
+      "minecraft:arrow": 1,
+      "minecraft:wheat_seeds": 4,
+      "minecraft:firefly_bush": 1,
+      "minecraft:mutton": 3,
+      "minecraft:brown_wool": 1
+    },
+    "minecraft:used": {
+      "minecraft:wind_charge": 190,
+      "minecraft:bat_spawn_egg": 25,
+      "minecraft:powered_rail": 47,
+      "minecraft:netherite_spear": 1,
+      "minecraft:ender_pearl": 38,
+      "minecraft:bow": 104,
+      "minecraft:tnt_minecart": 37,
+      "minecraft:mace": 45
+    }
+  },
+  "DataVersion": 4671
+}

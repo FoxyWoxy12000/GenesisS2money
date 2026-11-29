@@ -1,0 +1,16 @@
+/advancement grant Player465 everything
+/give Player465 genesiss2:bill_1
+/genesis debug money giveall
+/polymer client-item get
+/give Player465 genesiss2:bill_1
+/give @s genesiss2:bill_1
+/genesis debug money giveall
+/polymer creative
+/polymer client-item
+/polymer client-item get
+/genesis debug money giveall
+/enchant Player638 minecraft:lunge 3
+/enchant Player638 minecraft:wind_burst 1
+/summon minecraft:bat
+/enchant Player638 minecraft:flame
+/genesis debug money giveall

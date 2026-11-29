@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.FoxyWoxy.genesiss2.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AdvancementTrackerMixin"
+  ],
+  "client": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}
