@@ -31,7 +31,9 @@ public class MoneyItem extends Item implements PolymerItem {
 
     @Override
     public @Nullable Identifier getPolymerItemModel(ItemStack stack, PacketContext ctx) {
-        return PolymerResourcePackUtils.hasMainPack(ctx) ? customModel : vanillaModel;
+        if (!PolymerResourcePackUtils.hasMainPack(ctx)) return vanillaModel;
+        return Identifier.fromNamespaceAndPath(customModel.getNamespace(),
+                customModel.getPath() + "_" + MoneyTextures.get().id);
     }
 
     @Override

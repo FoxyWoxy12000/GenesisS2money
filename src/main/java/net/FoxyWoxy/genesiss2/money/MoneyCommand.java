@@ -17,6 +17,14 @@ public class MoneyCommand {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("genesis")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        // /genesis money textures [game|accurate]
+                        .then(Commands.literal("money")
+                                .then(Commands.literal("textures")
+                                        .executes(ctx -> showTextures(ctx.getSource()))
+                                        .then(Commands.literal("game")
+                                                .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.GAME)))
+                                        .then(Commands.literal("accurate")
+                                                .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.ACCURATE)))))
                         .then(Commands.literal("debug")
                                 .then(Commands.literal("money")
                                         .then(Commands.literal("giveall")
@@ -32,6 +40,22 @@ public class MoneyCommand {
                                                                 .executes(ctx -> giveAll(ctx.getSource(),
                                                                         EntityArgument.getPlayers(ctx, "targets"),
                                                                         IntegerArgumentType.getInteger(ctx, "amount"))))))))));
+    }
+
+    private static int setTextures(CommandSourceStack source, MoneyTextures.Mode mode) {
+        MoneyTextures.set(mode);
+        for (ServerPlayer p : source.getServer().getPlayerList().getPlayers()) {
+            p.inventoryMenu.sendAllDataToRemote();
+            p.containerMenu.sendAllDataToRemote();
+        }
+        source.sendSuccess(() -> Component.literal("Money textures set to " + mode.id), true);
+        return 1;
+    }
+
+    private static int showTextures(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal("Money textures: " + MoneyTextures.get().id
+                + " (use /genesis money textures game|accurate)"), false);
+        return 1;
     }
 
     private static int giveAll(CommandSourceStack source, Collection<ServerPlayer> players, int amount) {
