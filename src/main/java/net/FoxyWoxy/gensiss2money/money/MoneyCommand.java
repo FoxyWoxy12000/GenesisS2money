@@ -1,4 +1,4 @@
-package net.FoxyWoxy.genesiss2.money;
+package net.FoxyWoxy.gensiss2money.money;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;

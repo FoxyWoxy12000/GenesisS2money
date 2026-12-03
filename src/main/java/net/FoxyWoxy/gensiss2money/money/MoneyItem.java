@@ -1,4 +1,4 @@
-package net.FoxyWoxy.genesiss2.money;
+package net.FoxyWoxy.gensiss2money.money;
 
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;

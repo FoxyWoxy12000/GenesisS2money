@@ -1,7 +1,7 @@
-package net.FoxyWoxy.genesiss2.mixin;
+package net.FoxyWoxy.gensiss2money.mixin;
 
-import net.FoxyWoxy.genesiss2.money.Money;
-import net.FoxyWoxy.genesiss2.money.MoneyRewards;
+import net.FoxyWoxy.gensiss2money.money.Money;
+import net.FoxyWoxy.gensiss2money.money.MoneyRewards;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.server.PlayerAdvancements;

@@ -1,4 +1,4 @@
-package net.FoxyWoxy.genesiss2.money;
+package net.FoxyWoxy.gensiss2money.money;
 
 import net.fabricmc.loader.api.FabricLoader;
 

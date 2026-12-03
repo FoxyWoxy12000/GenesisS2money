@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "id": "genesiss2",
+  "id": "genesiss2money",
   "version": "${version}",
   "name": "GenesisS2",
-  "description": "GenesisS2 resources type shit",
+  "description": "GenesisS2 money type shit",
   "authors": [],
   "contact": {},
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "net.FoxyWoxy.genesiss2.Genesiss2"
+      "net.FoxyWoxy.gensiss2money.Genesiss2MONEY"
     ]
   },
   "mixins": [
-    "genesiss2.mixins.json"
+    "genesiss2money.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=${loader_version}",

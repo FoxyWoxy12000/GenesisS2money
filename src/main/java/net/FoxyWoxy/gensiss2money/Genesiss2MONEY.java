@@ -1,10 +1,10 @@
-package net.FoxyWoxy.genesiss2;
+package net.FoxyWoxy.gensiss2money;
 
 import net.fabricmc.api.ModInitializer;
-import net.FoxyWoxy.genesiss2.money.*;
+import net.FoxyWoxy.gensiss2money.money.*;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 
-public class Genesiss2 implements ModInitializer {
+public class Genesiss2MONEY implements ModInitializer {
 
     @Override
     public void onInitialize() {
