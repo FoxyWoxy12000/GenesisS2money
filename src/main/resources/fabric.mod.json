@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "genesiss2money",
   "version": "${version}",
-  "name": "GenesisS2",
+  "name": "GenesisS2Money",
   "description": "GenesisS2 money type shit",
   "authors": [],
   "contact": {},
