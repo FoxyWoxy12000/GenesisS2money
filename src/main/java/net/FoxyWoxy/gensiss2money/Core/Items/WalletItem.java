@@ -1,5 +1,42 @@
 package net.FoxyWoxy.gensiss2money.Core.Items;
 
-public class WalletItem {
+import eu.pb4.polymer.core.api.item.PolymerItem;
+import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
+import net.FoxyWoxy.gensiss2money.Feature.GUI.MoneyConvertGUI;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import xyz.nucleoid.packettweaker.PacketContext;
 
+public class WalletItem extends Item implements PolymerItem {
+    public WalletItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            new MoneyConvertGUI(serverPlayer, "Wallet").open();
+        }
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    @Override
+    public Item getPolymerItem(ItemStack stack, PacketContext context) {
+        return Items.RECOVERY_COMPASS;
+    }
+
+    @Override
+    public Identifier getPolymerItemModel(ItemStack stack, PacketContext context) {
+        if (!PolymerResourcePackUtils.hasMainPack(context)) {
+            return Identifier.withDefaultNamespace("book"); // no pack: book
+        }
+        return Identifier.fromNamespaceAndPath(ModItems.MOD_ID, "wallet"); // pack: your texture
+    }
 }

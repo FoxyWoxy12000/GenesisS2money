@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
@@ -28,7 +29,7 @@ public class ModBlocks {
                 .setId(blockKey)
                 .strength(5.0f, 6.0f)
                 .requiresCorrectToolForDrops()
-                .sound(SoundType.METAL)
+                .sound(Blocks.IRON_BLOCK.defaultBlockState().getSoundType())
                 .noOcclusion()
                 .pushReaction(PushReaction.BLOCK)));
 

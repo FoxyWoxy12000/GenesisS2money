@@ -4,14 +4,18 @@ import eu.pb4.polymer.core.api.block.PolymerBlock;
 import eu.pb4.polymer.virtualentity.api.BlockWithElementHolder;
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
+import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
+import net.FoxyWoxy.gensiss2money.Feature.GUI.MoneyConvertGUI;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -28,6 +32,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import xyz.nucleoid.packettweaker.PacketContext;
 
@@ -77,6 +83,19 @@ public class AtmBlock extends Block implements PolymerBlock, BlockWithElementHol
 
         ElementHolder holder = new ElementHolder();
         holder.addElement(display);
+
+        Direction facing = state.getValue(FACING);
+
+// screen centre in model space, relative to the block centre
+        Vector3f local = new Vector3f(0.094f, 1.031f, -0.08f);
+        local.rotateY((float) Math.toRadians(180 - facing.toYRot()));
+
+        TextDisplayElement screen = new TextDisplayElement(Component.literal("Welcome"));
+        screen.setOffset(new Vec3(local.x, local.y, local.z));
+        screen.setYaw(facing.toYRot());
+        screen.setScale(new Vector3f(0.3f));
+        screen.setBackground(0);
+        holder.addElement(screen);
         return holder;
     }
 
@@ -117,5 +136,14 @@ public class AtmBlock extends Block implements PolymerBlock, BlockWithElementHol
             level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
         }
         return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            new MoneyConvertGUI(serverPlayer, "ATM").open();
+        }
+        return InteractionResult.SUCCESS_SERVER;
     }
 }

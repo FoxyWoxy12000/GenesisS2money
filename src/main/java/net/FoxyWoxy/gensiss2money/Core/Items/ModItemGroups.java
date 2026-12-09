@@ -13,6 +13,7 @@ public class ModItemGroups {
                 .icon(() -> ModItems.stack(Money.BILL_100, 1))
                 .displayItems((parameters, output) -> {
                     output.accept(ModBlocks.ATM);
+                    output.accept(ModItems.WALLET);
                     for (Money money : Money.values()) {
                         output.accept(ModItems.MONEY.get(money));
                     }

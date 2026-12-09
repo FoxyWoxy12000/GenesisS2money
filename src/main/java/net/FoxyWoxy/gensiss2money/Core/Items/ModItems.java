@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -18,6 +19,7 @@ public class ModItems {
     public static final String MOD_ID = "genesiss2money";
 
     public static final Map<Money, Item> MONEY = new EnumMap<>(Money.class);
+    public static Item WALLET;
 
     public static void register() {
         for (Money m : Money.values()) {
@@ -33,6 +35,12 @@ public class ModItems {
             Registry.register(BuiltInRegistries.ITEM, key, item);
             MONEY.put(m, item);
         }
+        ResourceKey<Item> walletKey = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath(MOD_ID, "wallet"));
+        WALLET = Registry.register(BuiltInRegistries.ITEM, walletKey, new WalletItem(new Item.Properties()
+                .setId(walletKey)
+                .stacksTo(1)
+                .component(DataComponents.ITEM_NAME, Component.literal("Wallet"))));
     }
 
     public static ItemStack stack(Money m, int count) {
