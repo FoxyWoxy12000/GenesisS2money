@@ -4,7 +4,8 @@
   "package": "net.FoxyWoxy.gensiss2money.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "AdvancementTrackerMixin"
+    "AdvancementTrackerMixin",
+    "RecipeManagerMixin"
   ],
   "client": [
   ],

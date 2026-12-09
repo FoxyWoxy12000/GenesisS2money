@@ -1,6 +1,7 @@
 package net.FoxyWoxy.gensiss2money;
 
 import net.FoxyWoxy.gensiss2money.Core.Balance;
+import net.FoxyWoxy.gensiss2money.Core.Crafting.CraftingManager;
 import net.FoxyWoxy.gensiss2money.Core.MoneyConfig;
 import net.FoxyWoxy.gensiss2money.Core.Blocks.ModBlocks;
 import net.FoxyWoxy.gensiss2money.Core.Commands.MoneyCommand;
@@ -26,5 +27,6 @@ public class Genesiss2MONEY implements ModInitializer {
         ModBlocks.register();
         ModItemGroups.register();
         Balance.init();
+        CraftingManager.init();
     }
 }
