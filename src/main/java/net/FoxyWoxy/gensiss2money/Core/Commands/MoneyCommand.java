@@ -20,14 +20,6 @@ public class MoneyCommand {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("genesis")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        // /genesis money textures [game|accurate]
-                        .then(Commands.literal("money")
-                                .then(Commands.literal("textures")
-                                        .executes(ctx -> showTextures(ctx.getSource()))
-                                        .then(Commands.literal("game")
-                                                .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.GAME)))
-                                        .then(Commands.literal("accurate")
-                                                .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.ACCURATE)))))
                         .then(Commands.literal("debug")
                                 .then(Commands.literal("money")
                                         .then(Commands.literal("giveall")
@@ -42,7 +34,18 @@ public class MoneyCommand {
                                                         .then(Commands.argument("amount", IntegerArgumentType.integer(1, 99))
                                                                 .executes(ctx -> giveAll(ctx.getSource(),
                                                                         EntityArgument.getPlayers(ctx, "targets"),
-                                                                        IntegerArgumentType.getInteger(ctx, "amount"))))))))));
+                                                                        IntegerArgumentType.getInteger(ctx, "amount"))))))
+                                        .then(Commands.literal("textures")
+                                                .executes(ctx -> showTextures(ctx.getSource()))
+                                                .then(Commands.literal("game")
+                                                        .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.GAME)))
+                                                .then(Commands.literal("accurate")
+                                                        .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.ACCURATE)))
+                                        )
+                                )
+                        )
+                )
+        );
     }
 
     private static int setTextures(CommandSourceStack source, MoneyTextures.Mode mode) {

@@ -35,12 +35,13 @@ public class ModItems {
             Registry.register(BuiltInRegistries.ITEM, key, item);
             MONEY.put(m, item);
         }
+
         ResourceKey<Item> walletKey = ResourceKey.create(Registries.ITEM,
                 Identifier.fromNamespaceAndPath(MOD_ID, "wallet"));
-        WALLET = Registry.register(BuiltInRegistries.ITEM, walletKey, new WalletItem(new Item.Properties()
+        WALLET = Registry.register(BuiltInRegistries.ITEM, walletKey, new WalletItem(WalletItem.itemDisplayName,new Item.Properties()
                 .setId(walletKey)
                 .stacksTo(1)
-                .component(DataComponents.ITEM_NAME, Component.literal("Wallet"))));
+                .component(DataComponents.ITEM_NAME, Component.literal(WalletItem.itemDisplayName))));
     }
 
     public static ItemStack stack(Money m, int count) {
