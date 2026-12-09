@@ -3,8 +3,10 @@ package net.FoxyWoxy.gensiss2money.Core.Blocks;
 import eu.pb4.polymer.core.api.block.PolymerBlock;
 import eu.pb4.polymer.virtualentity.api.BlockWithElementHolder;
 import eu.pb4.polymer.virtualentity.api.ElementHolder;
+import eu.pb4.polymer.virtualentity.api.attachment.BlockBoundAttachment;
 import eu.pb4.polymer.virtualentity.api.elements.ItemDisplayElement;
 import eu.pb4.polymer.virtualentity.api.elements.TextDisplayElement;
+import net.FoxyWoxy.gensiss2money.Core.MoneyConfig;
 import net.FoxyWoxy.gensiss2money.Feature.GUI.MoneyConvertGUI;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -81,21 +83,12 @@ public class AtmBlock extends Block implements PolymerBlock, BlockWithElementHol
         ItemDisplayElement display = new ItemDisplayElement(model);
         display.setYaw(state.getValue(FACING).toYRot());
 
-        ElementHolder holder = new ElementHolder();
-        holder.addElement(display);
-
         Direction facing = state.getValue(FACING);
-
-// screen centre in model space, relative to the block centre
-        Vector3f local = new Vector3f(0.094f, 1.031f, -0.08f);
+        Vector3f local = new Vector3f(0.094f, 1.031f, -0.08f); // screen centre, tune this
         local.rotateY((float) Math.toRadians(180 - facing.toYRot()));
 
-        TextDisplayElement screen = new TextDisplayElement(Component.literal("Welcome"));
-        screen.setOffset(new Vec3(local.x, local.y, local.z));
-        screen.setYaw(facing.toYRot());
-        screen.setScale(new Vector3f(0.3f));
-        screen.setBackground(0);
-        holder.addElement(screen);
+        AtmHolder holder = new AtmHolder(new Vec3(local.x, local.y, local.z), facing.toYRot());
+        holder.addElement(display);
         return holder;
     }
 
@@ -142,7 +135,15 @@ public class AtmBlock extends Block implements PolymerBlock, BlockWithElementHol
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer) {
-            new MoneyConvertGUI(serverPlayer, "ATM").open();
+            // the holder lives on the LOWER half
+            BlockPos base = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+
+            AtmHolder screen = null;
+            BlockBoundAttachment attachment = BlockBoundAttachment.get(level, base);
+            if (attachment != null && attachment.holder() instanceof AtmHolder found) {
+                screen = found;
+            }
+            new MoneyConvertGUI(serverPlayer, "ATM", MoneyConfig.keepBalanceAtm, screen).open();
         }
         return InteractionResult.SUCCESS_SERVER;
     }

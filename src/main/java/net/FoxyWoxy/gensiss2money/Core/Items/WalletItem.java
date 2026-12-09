@@ -2,6 +2,7 @@ package net.FoxyWoxy.gensiss2money.Core.Items;
 
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
+import net.FoxyWoxy.gensiss2money.Core.MoneyConfig;
 import net.FoxyWoxy.gensiss2money.Feature.GUI.MoneyConvertGUI;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +23,7 @@ public class WalletItem extends Item implements PolymerItem {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer serverPlayer) {
-            new MoneyConvertGUI(serverPlayer, "Wallet").open();
+            new MoneyConvertGUI(serverPlayer, "Wallet", MoneyConfig.keepBalanceWallet, null).open();
         }
         return InteractionResult.SUCCESS_SERVER;
     }
