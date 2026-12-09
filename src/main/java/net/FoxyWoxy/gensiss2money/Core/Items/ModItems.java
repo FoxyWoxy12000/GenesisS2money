@@ -15,7 +15,7 @@ import java.util.Map;
 
 public class ModItems {
     // must match "id" in fabric.mod.json and the folder name under assets/
-    public static final String MOD_ID = "genesiss2";
+    public static final String MOD_ID = "genesiss2money";
 
     public static final Map<Money, Item> MONEY = new EnumMap<>(Money.class);
 
@@ -26,7 +26,7 @@ public class ModItems {
 
             Item.Properties props = new Item.Properties()
                     .setId(key)
-                    .stacksTo(99)
+                    .stacksTo(50)
                     .component(DataComponents.ITEM_NAME, Component.literal(m.displayName));
 
             Item item = new MoneyItem(props, id, Identifier.withDefaultNamespace(m.vanillaModel), m.displayName);

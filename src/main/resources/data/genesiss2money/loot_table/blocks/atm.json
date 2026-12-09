@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:block",
+  "pools": [{
+    "rolls": 1,
+    "entries": [{"type": "minecraft:item", "name": "genesiss2money:atm"}],
+    "conditions": [{"condition": "minecraft:block_state_property", "block": "genesiss2money:atm", "properties": {"half": "lower"}}]
+  }]
+}

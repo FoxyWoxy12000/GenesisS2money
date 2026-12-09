@@ -1,6 +1,8 @@
 package net.FoxyWoxy.gensiss2money;
 
+import net.FoxyWoxy.gensiss2money.Core.Blocks.ModBlocks;
 import net.FoxyWoxy.gensiss2money.Core.Commands.MoneyCommand;
+import net.FoxyWoxy.gensiss2money.Core.Items.ModItemGroups;
 import net.FoxyWoxy.gensiss2money.Core.Items.ModItems;
 import net.FoxyWoxy.gensiss2money.Feature.Texture.MoneyTextures;
 import net.fabricmc.api.ModInitializer;
@@ -16,5 +18,7 @@ public class Genesiss2MONEY implements ModInitializer {
         MoneyRewards.init();
         MoneyCommand.init();
         MoneyTextures.load();
+        ModBlocks.register();
+        ModItemGroups.register();
     }
 }
