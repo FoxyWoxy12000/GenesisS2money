@@ -1,6 +1,8 @@
 package net.FoxyWoxy.gensiss2money.Core.Crafting;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeMap;
 import org.slf4j.Logger;
@@ -24,9 +26,17 @@ public final class CraftingManager {
     }
 
     public static void init() {
-        // unlock our recipes in the recipe book when a player joins
+        // unlock our recipes when a player joins
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (!added.isEmpty()) handler.getPlayer().awardRecipes(added);
+        });
+
+        // and for everyone online after /reload, since reloading rebuilds the recipe list
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
+            if (added.isEmpty()) return;
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                p.awardRecipes(added);
+            }
         });
     }
 
