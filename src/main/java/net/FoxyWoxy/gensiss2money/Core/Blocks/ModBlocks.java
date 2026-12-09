@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -25,7 +26,9 @@ public class ModBlocks {
 
         ATM = Registry.register(BuiltInRegistries.BLOCK, blockKey, new AtmBlock(BlockBehaviour.Properties.of()
                 .setId(blockKey)
-                .strength(3.5f)
+                .strength(5.0f, 6.0f)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.METAL)
                 .noOcclusion()
                 .pushReaction(PushReaction.BLOCK)));
 
