@@ -1,7 +1,6 @@
 package net.FoxyWoxy.gensiss2money.mixin;
 
-import net.FoxyWoxy.gensiss2money.Core.Items.Money;
-import net.FoxyWoxy.gensiss2money.Feature.Rewards.MoneyRewards;
+import net.FoxyWoxy.gensiss2money.Feature.Rewards.AdvancementRewards;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.server.PlayerAdvancements;
@@ -23,7 +22,7 @@ public abstract class AdvancementTrackerMixin {
         if (cir.getReturnValueZ()
                 && holder.value().display().isPresent()
                 && getOrStartProgress(holder).isDone()) {
-            MoneyRewards.give(player, Money.DIME, 3);
+            AdvancementRewards.onComplete(player, holder);
         }
     }
 }

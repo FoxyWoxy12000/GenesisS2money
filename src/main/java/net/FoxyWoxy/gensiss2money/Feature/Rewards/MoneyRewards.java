@@ -1,43 +1,58 @@
 package net.FoxyWoxy.gensiss2money.Feature.Rewards;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
+import net.FoxyWoxy.gensiss2money.Core.Cash;
 import net.FoxyWoxy.gensiss2money.Core.Items.ModItems;
 import net.FoxyWoxy.gensiss2money.Core.Items.Money;
+import net.FoxyWoxy.gensiss2money.Core.MoneyConfig;
+import net.FoxyWoxy.gensiss2money.Feature.GUI.DailyLoginGUI;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 
-import java.io.IOException;
-import java.lang.reflect.Type;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
 public class MoneyRewards {
-    private static final Gson GSON = new Gson();
-    private static final Type TYPE = new TypeToken<Map<UUID, String>>() {}.getType();
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("genesiss2_daily.json");
-    private static Map<UUID, String> lastClaim = new HashMap<>();
+    private static final AttachmentType<DailyData> DAILY = AttachmentRegistry.create(
+            Identifier.fromNamespaceAndPath(ModItems.MOD_ID, "daily"),
+            builder -> builder.persistent(DailyData.CODEC).copyOnDeath());
+
+    // players waiting for the daily UI to open (a couple of seconds after joining)
+    private static final Map<UUID, Integer> pendingOpen = new HashMap<>();
 
     public static void init() {
-        load();
-
-        // daily login
+        // daily login: claim on join, then show the UI
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            ServerPlayer p = handler.getPlayer();
-            String today = LocalDate.now().toString();
-            if (!today.equals(lastClaim.get(p.getUUID()))) {
-                lastClaim.put(p.getUUID(), today);
-                save();
-                give(p, Money.BILL_5, 1);
-                give(p, Money.QUARTER, 2);
+            if (claim(handler.getPlayer())) {
+                pendingOpen.put(handler.getPlayer().getUUID(), 40);
+            }
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            Iterator<Map.Entry<UUID, Integer>> it = pendingOpen.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<UUID, Integer> e = it.next();
+                if (e.getValue() > 1) {
+                    e.setValue(e.getValue() - 1);
+                    continue;
+                }
+                it.remove();
+                ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+                if (p != null) new DailyLoginGUI(p).open();
             }
         });
 
@@ -51,24 +66,61 @@ public class MoneyRewards {
         });
     }
 
+    // ---------------- daily login ----------------
+
+    public static DailyData data(ServerPlayer p) {
+        return p.getAttachedOrElse(DAILY, DailyData.NONE);
+    }
+
+    public static boolean claimedToday(ServerPlayer p) {
+        return data(p).lastClaim().equals(LocalDate.now().toString());
+    }
+
+    /** The streak day that today is (or would be) on: continues if you claimed yesterday, else restarts at 1. */
+    public static int currentStreak(ServerPlayer p) {
+        DailyData d = data(p);
+        LocalDate today = LocalDate.now();
+        if (d.lastClaim().equals(today.toString())) return d.streak();
+        if (d.lastClaim().equals(today.minusDays(1).toString())) return d.streak() + 1;
+        return 1;
+    }
+
+    /**
+     * Reward for a streak day: base + growth * ln(day). The log means it never stops growing,
+     * but each extra day adds a little less than the day before. Every 7th day gets a bonus.
+     */
+    public static long dailyCents(int streakDay) {
+        double c = MoneyConfig.dailyBaseCents + MoneyConfig.dailyGrowthCents * Math.log(streakDay);
+        if (streakDay % 7 == 0) c *= MoneyConfig.dailyWeekBonus;
+        return Math.max(5, Math.round(c / 5.0) * 5); // round to 5 cents so it pays in fewer coins
+    }
+
+    /** Pays today's reward if it hasn't been claimed. Returns true if it paid. */
+    public static boolean claim(ServerPlayer p) {
+        if (claimedToday(p)) return false;
+        int streak = currentStreak(p);
+        p.setAttached(DAILY, new DailyData(LocalDate.now().toString(), streak));
+
+        long cents = dailyCents(streak);
+        Cash.pay(p, cents);
+        Cash.play(p, SoundEvents.PLAYER_LEVELUP, 0.6f, 1.2f);
+        p.displayClientMessage(Component.literal("Daily reward: " + Cash.fmt(cents)
+                + " (day " + streak + " streak)").withStyle(ChatFormatting.GOLD), false);
+        return true;
+    }
+
+    public static Duration untilReset() {
+        LocalDateTime now = LocalDateTime.now();
+        return Duration.between(now, LocalDate.now().plusDays(1).atStartOfDay());
+    }
+
+    // ---------------- items ----------------
+
     public static void give(ServerPlayer player, Money m, int count) {
         ItemStack stack = ModItems.stack(m, count);
         player.getInventory().add(stack);
         if (!stack.isEmpty()) {
             player.drop(stack, false);
         }
-    }
-
-    private static void load() {
-        try {
-            if (Files.exists(FILE)) {
-                Map<UUID, String> m = GSON.fromJson(Files.readString(FILE), TYPE);
-                if (m != null) lastClaim = m;
-            }
-        } catch (IOException ignored) {}
-    }
-
-    private static void save() {
-        try { Files.writeString(FILE, GSON.toJson(lastClaim)); } catch (IOException ignored) {}
     }
 }

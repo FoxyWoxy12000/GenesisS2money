@@ -1,6 +1,7 @@
 package net.FoxyWoxy.gensiss2money;
 
 import net.FoxyWoxy.gensiss2money.Core.Balance;
+import net.FoxyWoxy.gensiss2money.Core.MoneyConfig;
 import net.FoxyWoxy.gensiss2money.Core.Blocks.ModBlocks;
 import net.FoxyWoxy.gensiss2money.Core.Commands.MoneyCommand;
 import net.FoxyWoxy.gensiss2money.Core.Items.ModItemGroups;
@@ -16,6 +17,8 @@ public class Genesiss2MONEY implements ModInitializer {
     public void onInitialize() {
         ModItems.register();
         PolymerResourcePackUtils.addModAssets(ModItems.MOD_ID);
+        MoneyConfig.load();
+        AdvancementRewards.load();
         MoneyRewards.init();
         MoneyCommand.init();
         MoneyTextures.load();

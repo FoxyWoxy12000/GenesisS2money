@@ -1,8 +1,12 @@
 package net.FoxyWoxy.gensiss2money.Core.Commands;
 
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.FoxyWoxy.gensiss2money.Core.Items.Money;
 import net.FoxyWoxy.gensiss2money.Feature.Texture.MoneyTextures;
+import net.FoxyWoxy.gensiss2money.Feature.GUI.AdvancementGUI;
+import net.FoxyWoxy.gensiss2money.Feature.GUI.DailyLoginGUI;
 import net.FoxyWoxy.gensiss2money.Feature.Rewards.MoneyRewards;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -17,6 +21,7 @@ import java.util.List;
 public class MoneyCommand {
 
     public static void init() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerRewards(dispatcher));
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("genesis")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -46,6 +51,24 @@ public class MoneyCommand {
                         )
                 )
         );
+    }
+
+    // /daily, /rewards daily, /rewards advancements - open to everyone
+    private static void registerRewards(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("daily").executes(ctx -> openDaily(ctx.getSource())));
+        dispatcher.register(Commands.literal("rewards")
+                .then(Commands.literal("daily").executes(ctx -> openDaily(ctx.getSource())))
+                .then(Commands.literal("advancements").executes(ctx -> openAdvancements(ctx.getSource()))));
+    }
+
+    private static int openDaily(CommandSourceStack source) throws CommandSyntaxException {
+        new DailyLoginGUI(source.getPlayerOrException()).open();
+        return 1;
+    }
+
+    private static int openAdvancements(CommandSourceStack source) throws CommandSyntaxException {
+        new AdvancementGUI(source.getPlayerOrException()).open();
+        return 1;
     }
 
     private static int setTextures(CommandSourceStack source, MoneyTextures.Mode mode) {
