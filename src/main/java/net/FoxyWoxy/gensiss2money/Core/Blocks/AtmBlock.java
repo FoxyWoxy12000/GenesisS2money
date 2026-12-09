@@ -92,6 +92,11 @@ public class AtmBlock extends Block implements PolymerBlock, BlockWithElementHol
         return holder;
     }
 
+    @Override
+    public boolean tickElementHolder(ServerLevel world, BlockPos pos, BlockState initialBlockState) {
+        return true; // lets the screen text send updates
+    }
+
     // ---- door-like behaviour ----
 
     @Override
