@@ -4,7 +4,6 @@ import net.FoxyWoxy.gensiss2money.Core.Cash;
 import net.FoxyWoxy.gensiss2money.Core.Items.ModItems;
 import net.FoxyWoxy.gensiss2money.Core.Items.Money;
 import net.FoxyWoxy.gensiss2money.Core.MoneyConfig;
-import net.FoxyWoxy.gensiss2money.Feature.GUI.DailyLoginGUI;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -17,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
+import net.FoxyWoxy.gensiss2money.Feature.GUI.DailyLoginGUI;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -37,6 +37,7 @@ public class MoneyRewards {
     public static void init() {
         // daily login: claim on join, then show the UI
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            Leaderboard.touch(handler.getPlayer()); // keeps the name on the leaderboard current
             if (claim(handler.getPlayer())) {
                 pendingOpen.put(handler.getPlayer().getUUID(), 40);
             }
@@ -103,6 +104,7 @@ public class MoneyRewards {
 
         long cents = dailyCents(streak);
         Cash.pay(p, cents);
+        Leaderboard.recordDaily(p, cents, streak);
         Cash.play(p, SoundEvents.PLAYER_LEVELUP, 0.6f, 1.2f);
         p.displayClientMessage(Component.literal("Daily reward: " + Cash.fmt(cents)
                 + " (day " + streak + " streak)").withStyle(ChatFormatting.GOLD), false);

@@ -19,6 +19,7 @@ public class Genesiss2MONEY implements ModInitializer {
         PolymerResourcePackUtils.addModAssets(ModItems.MOD_ID);
         MoneyConfig.load();
         AdvancementRewards.load();
+        Leaderboard.load();
         MoneyRewards.init();
         MoneyCommand.init();
         MoneyTextures.load();

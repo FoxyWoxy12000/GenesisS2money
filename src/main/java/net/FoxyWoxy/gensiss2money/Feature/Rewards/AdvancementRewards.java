@@ -23,7 +23,7 @@ import java.util.TreeMap;
  * How much each advancement pays, in cents.
  * The defaults below are written to config/genesiss2_advancements.json the first time the game runs.
  * Edit any number in that file (0 = pays nothing). Advancements that aren't in the file
- * (modded ones) pay by type: task 50, goal 200, challenge 500.
+ * (modded ones) pay by type: task 100, goal 500, challenge 2000.
  */
 public final class AdvancementRewards {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -38,30 +38,30 @@ public final class AdvancementRewards {
     }
 
     static {
-        // $0.50 - first steps
-        put(50, "story/mine_stone", "story/upgrade_tools", "story/smelt_iron", "story/obtain_armor",
+        // $1.00 - first steps
+        put(100, "story/mine_stone", "story/upgrade_tools", "story/smelt_iron", "story/obtain_armor",
                 "story/lava_bucket", "story/iron_tools",
                 "husbandry/plant_seed", "husbandry/breed_an_animal", "husbandry/safely_harvest_honey",
                 "adventure/sleep_in_bed", "adventure/shoot_arrow");
 
-        // $1.00 - easy
-        put(100, "story/deflect_arrow", "story/form_obsidian",
+        // $2.50 - easy (Monster Hunter lives here)
+        put(250, "adventure/kill_a_mob", "story/deflect_arrow", "story/form_obsidian",
                 "husbandry/tame_an_animal", "husbandry/fishy_business", "husbandry/make_a_sign_glow",
                 "husbandry/wax_on", "husbandry/wax_off", "husbandry/axolotl_in_a_bucket",
                 "husbandry/tadpole_in_a_bucket", "husbandry/ride_a_boat_with_a_goat", "husbandry/silk_touch_nest",
                 "adventure/trade", "adventure/honey_block_slide", "adventure/ol_betsy",
                 "adventure/walk_on_powder_snow_with_leather_boots");
 
-        // $2.00 - Monster Hunter and friends
-        put(200, "adventure/kill_a_mob", "story/mine_diamond", "story/enter_the_nether", "story/enchant_item",
+        // $5.00 - mid game
+        put(500, "story/mine_diamond", "story/enter_the_nether", "story/enchant_item",
                 "adventure/summon_iron_golem", "adventure/lightning_rod_with_villager_no_fire",
                 "adventure/throw_trident", "adventure/spyglass_at_parrot",
                 "husbandry/allay_deliver_item_to_player", "husbandry/allay_deliver_cake_to_note_block",
                 "husbandry/kill_axolotl_target", "husbandry/tactical_fishing",
                 "nether/obtain_crying_obsidian", "nether/distract_piglin", "nether/ride_strider");
 
-        // $3.00 - takes some effort
-        put(300, "adventure/trade_at_world_height", "adventure/spyglass_at_ghast", "adventure/totem_of_undying",
+        // $10.00 - takes some effort
+        put(1000, "adventure/trade_at_world_height", "adventure/spyglass_at_ghast", "adventure/totem_of_undying",
                 "adventure/fall_from_world_height", "adventure/avoid_vibration", "adventure/salvage_sherd",
                 "adventure/read_power_of_chiseled_bookshelf", "adventure/brush_armadillo",
                 "adventure/trim_with_any_armor_pattern", "adventure/play_jukebox_in_meadows",
@@ -72,8 +72,8 @@ public final class AdvancementRewards {
                 "husbandry/obtain_sniffer_egg", "husbandry/feed_snifflet", "husbandry/plant_any_sniffer_seed",
                 "husbandry/repair_wolf_armor");
 
-        // $5.00 - big milestones
-        put(500, "story/shiny_gear", "story/cure_zombie_villager", "story/follow_ender_eye", "story/enter_the_end",
+        // $20.00 - big milestones
+        put(2000, "story/shiny_gear", "story/cure_zombie_villager", "story/follow_ender_eye", "story/enter_the_end",
                 "adventure/spyglass_at_dragon", "adventure/voluntary_exile", "adventure/who_needs_rockets",
                 "adventure/lighten_up", "adventure/under_lock_and_key", "adventure/revaulting",
                 "adventure/craft_decorated_pot_using_only_sherds", "adventure/crafters_crafting_crafters",
@@ -83,24 +83,22 @@ public final class AdvancementRewards {
                 "end/find_end_city", "end/enter_end_gateway", "end/dragon_breath",
                 "husbandry/froglights", "husbandry/whole_pack", "husbandry/leash_all_frog_variants");
 
-        // $10.00 - hard
-        put(1000, "adventure/hero_of_the_village", "adventure/sniper_duel", "adventure/bullseye",
-                "adventure/blowback", "adventure/arbalistic", "adventure/overoverkill",
+        // $50.00 - hard
+        put(5000, "adventure/hero_of_the_village", "adventure/sniper_duel", "adventure/bullseye",
+                "adventure/blowback", "adventure/arbalistic",
                 "adventure/trim_with_all_exclusive_armor_patterns",
-                "nether/netherite_armor", "nether/explore_nether", "nether/create_beacon",
-                "end/respawn_dragon", "end/levitate",
-                "husbandry/balanced_diet", "husbandry/obtain_netherite_hoe",
-                "husbandry/bred_all_animals", "husbandry/complete_catalogue");
+                "nether/explore_nether", "nether/create_beacon",
+                "end/levitate",
+                "husbandry/balanced_diet", "husbandry/bred_all_animals");
 
-        // $15.00 - boss fights
-        put(1500, "nether/summon_wither", "end/kill_dragon");
-
-        // $20-30 - very hard
-        put(2000, "nether/all_potions", "end/dragon_egg");
-        put(3000, "nether/create_full_beacon", "adventure/kill_all_mobs", "adventure/adventuring_time");
-
-        // $50.00 - the limit
-        put(5000, "end/elytra", "nether/all_effects");
+        // $75 and up - endgame
+        put(7500, "end/respawn_dragon", "husbandry/complete_catalogue", "husbandry/obtain_netherite_hoe");
+        put(10000, "nether/netherite_armor", "adventure/overoverkill");   // $100
+        put(15000, "nether/summon_wither", "nether/all_potions");          // $150
+        put(20000, "end/dragon_egg");                                      // $200
+        put(25000, "end/elytra", "adventure/kill_all_mobs");               // $250
+        put(30000, "nether/create_full_beacon", "adventure/adventuring_time"); // $300
+        put(50000, "end/kill_dragon", "nether/all_effects");               // $500
     }
 
     /** Call once at startup (after the config folder exists). */
@@ -122,9 +120,9 @@ public final class AdvancementRewards {
         Integer v = table.get(holder.id().toString());
         if (v != null) return v;
         return switch (info.getType()) {
-            case CHALLENGE -> 500;
-            case GOAL -> 200;
-            default -> 50;
+            case CHALLENGE -> 2000;
+            case GOAL -> 500;
+            default -> 100;
         };
     }
 
@@ -138,6 +136,7 @@ public final class AdvancementRewards {
         if (cents <= 0) return;
 
         Cash.pay(player, cents);
+        Leaderboard.recordAdvancement(player, cents);
         Cash.play(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.0f);
         player.displayClientMessage(Component.literal("+" + Cash.fmt(cents) + " for ")
                 .append(info.getTitle()).withStyle(ChatFormatting.GOLD), true); // action bar
