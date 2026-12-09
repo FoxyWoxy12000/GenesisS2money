@@ -2,10 +2,7 @@
 	"format_version": "1.21.11",
 	"credit": "Made with Blockbench",
 	"texture_size": [128, 128],
-	"textures": {
-		"0": "atm",
-		"particle": "atm"
-	},
+	"textures": {"0": "genesiss2money:block/atm", "particle": "genesiss2money:block/atm"},
 	"elements": [
 		{
 			"from": [0, 0, 0],
