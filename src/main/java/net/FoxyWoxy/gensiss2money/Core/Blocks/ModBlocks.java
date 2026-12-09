@@ -31,7 +31,8 @@ public class ModBlocks {
 
         Registry.register(BuiltInRegistries.ITEM, itemKey, new AtmItem(ATM, new Item.Properties()
                 .setId(itemKey)
-                .useBlockDescriptionPrefix(),
-                displayName));
+                .useBlockDescriptionPrefix()
+                .component(DataComponents.ITEM_NAME, Component.literal("ATM")),
+                "ATM"));
     }
 }

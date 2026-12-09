@@ -1,6 +1,7 @@
 package net.FoxyWoxy.gensiss2money.Core.Items;
 
 import eu.pb4.polymer.core.api.item.PolymerItem;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
@@ -23,7 +24,7 @@ public class AtmItem extends BlockItem implements PolymerItem {
     @Override
     public ItemStack getPolymerItemStack(ItemStack stack, TooltipFlag flag, PacketContext ctx) {
         ItemStack out = PolymerItem.super.getPolymerItemStack(stack, flag, ctx);
-
+        out.set(DataComponents.CUSTOM_NAME, displayName);
         return out;
     }
 
