@@ -1,6 +1,9 @@
-package net.FoxyWoxy.gensiss2money.money;
+package net.FoxyWoxy.gensiss2money.Core.Commands;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.FoxyWoxy.gensiss2money.Core.Items.Money;
+import net.FoxyWoxy.gensiss2money.Feature.Texture.MoneyTextures;
+import net.FoxyWoxy.gensiss2money.Feature.Rewards.MoneyRewards;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

@@ -1,4 +1,4 @@
-package net.FoxyWoxy.gensiss2money.money;
+package net.FoxyWoxy.gensiss2money.Feature.Texture;
 
 import net.fabricmc.loader.api.FabricLoader;
 

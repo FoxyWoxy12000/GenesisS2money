@@ -1,4 +1,4 @@
-package net.FoxyWoxy.gensiss2money.money;
+package net.FoxyWoxy.gensiss2money.Core.Items;
 
 public enum Money {
     CENT("cent", "Cent", "copper_nugget"),

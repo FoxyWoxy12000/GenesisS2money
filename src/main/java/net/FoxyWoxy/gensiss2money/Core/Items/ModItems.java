@@ -1,4 +1,4 @@
-package net.FoxyWoxy.gensiss2money.money;
+package net.FoxyWoxy.gensiss2money.Core.Items;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;

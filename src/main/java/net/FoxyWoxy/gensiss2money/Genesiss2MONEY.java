@@ -1,7 +1,10 @@
 package net.FoxyWoxy.gensiss2money;
 
+import net.FoxyWoxy.gensiss2money.Core.Commands.MoneyCommand;
+import net.FoxyWoxy.gensiss2money.Core.Items.ModItems;
+import net.FoxyWoxy.gensiss2money.Feature.Texture.MoneyTextures;
 import net.fabricmc.api.ModInitializer;
-import net.FoxyWoxy.gensiss2money.money.*;
+import net.FoxyWoxy.gensiss2money.Feature.Rewards.*;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 
 public class Genesiss2MONEY implements ModInitializer {

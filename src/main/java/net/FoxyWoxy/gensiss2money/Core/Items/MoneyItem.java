@@ -1,7 +1,8 @@
-package net.FoxyWoxy.gensiss2money.money;
+package net.FoxyWoxy.gensiss2money.Core.Items;
 
 import eu.pb4.polymer.core.api.item.PolymerItem;
 import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
+import net.FoxyWoxy.gensiss2money.Feature.Texture.MoneyTextures;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;

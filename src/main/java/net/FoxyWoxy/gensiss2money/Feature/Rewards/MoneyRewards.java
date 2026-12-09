@@ -1,7 +1,9 @@
-package net.FoxyWoxy.gensiss2money.money;
+package net.FoxyWoxy.gensiss2money.Feature.Rewards;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import net.FoxyWoxy.gensiss2money.Core.Items.ModItems;
+import net.FoxyWoxy.gensiss2money.Core.Items.Money;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
