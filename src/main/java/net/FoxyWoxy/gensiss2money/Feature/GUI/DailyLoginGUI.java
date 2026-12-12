@@ -58,7 +58,8 @@ public class DailyLoginGUI extends SimpleGui {
                 .setName(line("Streak: " + (claimed ? current : current - 1) + " day(s)", ChatFormatting.AQUA))
                 .addLoreLine(line("Log in every day to keep it going.", ChatFormatting.GRAY))
                 .addLoreLine(line("Longer streaks pay more each day.", ChatFormatting.GRAY));
-        if (MoneyConfig.dailyWeekBonus != 1.0) {
+        if (MoneyConfig.dailyWeekBonuses) {
+            info.addLoreLine(line("Every finished week pays x" + MoneyConfig.dailyWeekScale + " more.", ChatFormatting.GOLD));
             info.addLoreLine(line("Day 7 of every week pays x" + MoneyConfig.dailyWeekBonus + "!", ChatFormatting.GOLD));
         }
         setSlot(INFO_SLOT, info);
@@ -67,7 +68,7 @@ public class DailyLoginGUI extends SimpleGui {
         for (int i = 0; i < 7; i++) {
             int streakDay = weekStart + i + 1;
             long cents = MoneyRewards.dailyCents(streakDay);
-            boolean bonusDay = streakDay % 7 == 0 && MoneyConfig.dailyWeekBonus != 1.0;
+            boolean bonusDay = MoneyRewards.isBonusDay(streakDay);
             String name = "Day " + (i + 1);
 
             if (streakDay < current) {

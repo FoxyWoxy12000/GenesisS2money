@@ -90,9 +90,23 @@ public class MoneyRewards {
      * Reward for a streak day: base + growth * ln(day). The log means it never stops growing,
      * but each extra day adds a little less than the day before. Every 7th day gets a bonus.
      */
+    /** True on day 7, 14, 21... when the weekly bonus is on. */
+    public static boolean isBonusDay(int streakDay) {
+        return MoneyConfig.dailyWeekBonuses && MoneyConfig.dailyWeekBonus != 1.0 && streakDay % 7 == 0;
+    }
+
+    /**
+     * base + growth * ln(day), then (if the weekly options are on) the WHOLE reward is multiplied
+     * by weekScale for every finished week, and day 7 of each week gets the extra bonus on top.
+     */
     public static long dailyCents(int streakDay) {
         double c = MoneyConfig.dailyBaseCents + MoneyConfig.dailyGrowthCents * Math.log(streakDay);
-        if (streakDay % 7 == 0) c *= MoneyConfig.dailyWeekBonus;
+        if (MoneyConfig.dailyWeekBonuses) {
+            int weeksDone = (streakDay - 1) / 7;                   // days 1-7 = 0, days 8-14 = 1, ...
+            c *= Math.pow(MoneyConfig.dailyWeekScale, weeksDone);  // 1.2, 1.44, 1.73...
+        }
+        if (isBonusDay(streakDay)) c *= MoneyConfig.dailyWeekBonus; // last day of the week
+        if (MoneyConfig.dailyMaxCents > 0) c = Math.min(c, MoneyConfig.dailyMaxCents);
         return Math.max(5, Math.round(c / 5.0) * 5); // round to 5 cents so it pays in fewer coins
     }
 
@@ -119,10 +133,6 @@ public class MoneyRewards {
     // ---------------- items ----------------
 
     public static void give(ServerPlayer player, Money m, int count) {
-        ItemStack stack = ModItems.stack(m, count);
-        player.getInventory().add(stack);
-        if (!stack.isEmpty()) {
-            player.drop(stack, false);
-        }
+        Cash.give(player, m, count);
     }
 }
