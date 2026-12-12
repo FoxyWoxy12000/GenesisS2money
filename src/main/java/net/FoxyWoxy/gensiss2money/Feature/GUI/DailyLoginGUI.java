@@ -22,6 +22,7 @@ import java.time.LocalDate;
  * Past days are green panes, today is the bill you get (click it to claim if you stayed online past midnight),
  * future days are black panes with what they will pay.
  */
+
 public class DailyLoginGUI extends SimpleGui {
     private static final int[] DAY_SLOTS = {10, 11, 12, 13, 14, 15, 16};
     private static final int INFO_SLOT = 4;

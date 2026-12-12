@@ -16,8 +16,8 @@ public final class MoneyConfig {
     public static boolean keepBalanceAtm = false;
 
     // daily login: reward(streak) = base + growth * ln(streak), x weekBonus on every 7th streak day
-    public static int dailyBaseCents = 300;     // $3.00 on day 1
-    public static int dailyGrowthCents = 250;   // each extra streak day adds less than the one before
+    public static int dailyBaseCents = 500;     // $3.00 on day 1
+    public static int dailyGrowthCents = 350;   // each extra streak day adds less than the one before
     public static double dailyWeekBonus = 2.0;  // multiplier on streak days 7, 14, 21... (1.0 = off)
 
     public static void load() {

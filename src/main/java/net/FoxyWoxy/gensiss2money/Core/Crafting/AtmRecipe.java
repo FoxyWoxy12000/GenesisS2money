@@ -9,8 +9,8 @@ public class AtmRecipe extends ModRecipe {
         super("atm");
 
         layout("b,g,b",
-                "d,B,d",
-                "r,p,r");
+                     "d,B,d",
+                     "r,p,r");
 
        key('b', Items.STONE_BUTTON);
        key('B', Items.REDSTONE_BLOCK);
