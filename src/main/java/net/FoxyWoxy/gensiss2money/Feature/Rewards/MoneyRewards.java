@@ -38,10 +38,14 @@ public class MoneyRewards {
         // daily login: claim on join, then show the UI
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             Leaderboard.touch(handler.getPlayer()); // keeps the name on the leaderboard current
+            Leaderboard.syncAdvancements(handler.getPlayer()); // drops credit for advancements revoked while offline
             if (claim(handler.getPlayer())) {
                 pendingOpen.put(handler.getPlayer().getUUID(), 40);
             }
         });
+
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                Leaderboard.snapshotBalance(handler.getPlayer()));
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             Iterator<Map.Entry<UUID, Integer>> it = pendingOpen.entrySet().iterator();
@@ -91,21 +95,23 @@ public class MoneyRewards {
      * but each extra day adds a little less than the day before. Every 7th day gets a bonus.
      */
     /** True on day 7, 14, 21... when the weekly bonus is on. */
+    /** True on day 7, 14, 21... when the weekly options are on. */
     public static boolean isBonusDay(int streakDay) {
         return MoneyConfig.dailyWeekBonuses && MoneyConfig.dailyWeekBonus != 1.0 && streakDay % 7 == 0;
     }
 
-    /**
-     * base + growth * ln(day), then (if the weekly options are on) the WHOLE reward is multiplied
-     * by weekScale for every finished week, and day 7 of each week gets the extra bonus on top.
-     */
     public static long dailyCents(int streakDay) {
-        double c = MoneyConfig.dailyBaseCents + MoneyConfig.dailyGrowthCents * Math.log(streakDay);
+        // 1) daily increase: base + growth * ln(day). Never stops growing, each day adds a little less
+        double raw = MoneyConfig.dailyBaseCents + MoneyConfig.dailyGrowthCents * Math.log(streakDay);
+        double c = raw;
+
         if (MoneyConfig.dailyWeekBonuses) {
-            int weeksDone = (streakDay - 1) / 7;                   // days 1-7 = 0, days 8-14 = 1, ...
-            c *= Math.pow(MoneyConfig.dailyWeekScale, weeksDone);  // 1.2, 1.44, 1.73...
+            // 2) weekly multiplier: the whole reward x1.2 for every finished week
+            c = raw * Math.pow(MoneyConfig.dailyWeekScale, (streakDay - 1) / 7);
+            // 3) day-7 bonus: worked out from the UNscaled amount, so the weekly multiplier never touches it
+            if (isBonusDay(streakDay)) c += raw * (MoneyConfig.dailyWeekBonus - 1);
         }
-        if (isBonusDay(streakDay)) c *= MoneyConfig.dailyWeekBonus; // last day of the week
+
         if (MoneyConfig.dailyMaxCents > 0) c = Math.min(c, MoneyConfig.dailyMaxCents);
         return Math.max(5, Math.round(c / 5.0) * 5); // round to 5 cents so it pays in fewer coins
     }
@@ -132,7 +138,18 @@ public class MoneyRewards {
 
     // ---------------- items ----------------
 
+    //------------------ helpers --------------
     public static void give(ServerPlayer player, Money m, int count) {
         Cash.give(player, m, count);
+    }
+
+    /** Debug: makes the NEXT claim be this streak day, and un-claims today. */
+    public static void debugSetNextDay(ServerPlayer p, int day) {
+        p.setAttached(DAILY, new DailyData(LocalDate.now().minusDays(1).toString(), day - 1));
+    }
+
+    /** Debug: wipes the daily streak completely. */
+    public static void debugClear(ServerPlayer p) {
+        p.setAttached(DAILY, DailyData.NONE);
     }
 }

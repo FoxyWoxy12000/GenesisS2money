@@ -25,4 +25,10 @@ public abstract class AdvancementTrackerMixin {
             AdvancementRewards.onComplete(player, holder);
         }
     }
+    @Inject(method = "revoke", at = @At("RETURN"))
+    private void genesiss2$unreward(AdvancementHolder holder, String criterion, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ() && !getOrStartProgress(holder).isDone()) {
+            AdvancementRewards.onRevoke(player, holder);
+        }
+    }
 }

@@ -126,19 +126,31 @@ public final class AdvancementRewards {
         };
     }
 
+    /** The price of an advancement, or 0 if it doesn't pay (tab roots, recipe unlocks, price 0). */
+    public static int centsFor(AdvancementHolder holder) {
+        if (holder.value().parent().isEmpty()) return 0;
+        DisplayInfo info = holder.value().display().orElse(null);
+        if (info == null) return 0;
+        return Math.max(0, cents(holder, info));
+    }
+
     /** Called by the mixin the moment an advancement is completed. */
     public static void onComplete(ServerPlayer player, AdvancementHolder holder) {
-        if (holder.value().parent().isEmpty()) return; // tab roots aren't real advancements
-        DisplayInfo info = holder.value().display().orElse(null);
-        if (info == null) return; // recipe unlocks etc.
+        Leaderboard.syncAdvancements(player); // recheck first: drop credit for anything revoked since
 
-        int cents = cents(holder, info);
+        int cents = centsFor(holder);
         if (cents <= 0) return;
+        DisplayInfo info = holder.value().display().get();
 
         Cash.pay(player, cents);
-        Leaderboard.recordAdvancement(player, cents);
+        Leaderboard.recordAdvancement(player, holder.id().toString(), cents);
         Cash.play(player, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.0f);
         player.displayClientMessage(Component.literal("+" + Cash.fmt(cents) + " for ")
                 .append(info.getTitle()).withStyle(ChatFormatting.GOLD), true); // action bar
+    }
+
+    /** Called by the mixin when an advancement is revoked. */
+    public static void onRevoke(ServerPlayer player, AdvancementHolder holder) {
+        Leaderboard.revokeAdvancement(player, holder.id().toString());
     }
 }
