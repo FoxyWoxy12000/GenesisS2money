@@ -13,8 +13,8 @@ public final class MoneyConfig {
 
     // false = closing the menu pays your balance out as items (conversion only)
     // true  = balance stays saved on the player
-    public static boolean keepBalanceWallet = false;
-    public static boolean keepBalanceAtm = false;
+    public static boolean keepBalanceWallet = true;
+    public static boolean keepBalanceAtm = true;
 
     // money that doesn't fit in the inventory:
     //   "balance" = goes to your wallet/ATM balance
