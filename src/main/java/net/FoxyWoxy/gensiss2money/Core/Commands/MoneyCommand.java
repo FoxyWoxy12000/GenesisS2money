@@ -24,35 +24,30 @@ public class MoneyCommand {
 
     public static void init() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> registerRewards(dispatcher));
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-                dispatcher.register(Commands.literal("genesis")
-                        .then(Commands.literal("debug")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                                .then(Commands.literal("money")
-                                        .then(Commands.literal("giveall")
-                                                // /genesis debug money giveall
-                                                .executes(ctx -> giveAll(ctx.getSource(),
-                                                        List.of(ctx.getSource().getPlayerOrException()), 1))
-                                                // /genesis debug money giveall <players>
-                                                .then(Commands.argument("targets", EntityArgument.players())
-                                                        .executes(ctx -> giveAll(ctx.getSource(),
-                                                                EntityArgument.getPlayers(ctx, "targets"), 1))
-                                                        // /genesis debug money giveall <players> <amount>
-                                                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 99))
-                                                                .executes(ctx -> giveAll(ctx.getSource(),
-                                                                        EntityArgument.getPlayers(ctx, "targets"),
-                                                                        IntegerArgumentType.getInteger(ctx, "amount"))))))
-                                        .then(Commands.literal("textures")
-                                                .executes(ctx -> showTextures(ctx.getSource()))
-                                                .then(Commands.literal("game")
-                                                        .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.GAME)))
-                                                .then(Commands.literal("accurate")
-                                                        .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.ACCURATE)))
-                                        )
-                                )
-                        )
-                )
-        );
+    }
+
+    // The two debug commands below are attached by DebugCommands, under /genesis debug money money
+
+    /** /genesis debug money money giveall [players] [amount] */
+    public static LiteralArgumentBuilder<CommandSourceStack> giveAllTree() {
+        return Commands.literal("giveall")
+                .executes(ctx -> giveAll(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException()), 1))
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .executes(ctx -> giveAll(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"), 1))
+                        .then(Commands.argument("amount", IntegerArgumentType.integer(1, 99))
+                                .executes(ctx -> giveAll(ctx.getSource(),
+                                        EntityArgument.getPlayers(ctx, "targets"),
+                                        IntegerArgumentType.getInteger(ctx, "amount")))));
+    }
+
+    /** /genesis debug money money textures [game|accurate] */
+    public static LiteralArgumentBuilder<CommandSourceStack> texturesTree() {
+        return Commands.literal("textures")
+                .executes(ctx -> showTextures(ctx.getSource()))
+                .then(Commands.literal("game")
+                        .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.GAME)))
+                .then(Commands.literal("accurate")
+                        .executes(ctx -> setTextures(ctx.getSource(), MoneyTextures.Mode.ACCURATE)));
     }
 
     // Open to everyone (no op):
@@ -103,7 +98,7 @@ public class MoneyCommand {
 
     private static int showTextures(CommandSourceStack source) {
         source.sendSuccess(() -> Component.literal("Money textures: " + MoneyTextures.get().id
-                + " (use /genesis money textures game|accurate)"), false);
+                + " (use /genesis debug money money textures game|accurate)"), false);
         return 1;
     }
 

@@ -10,7 +10,14 @@ import net.FoxyWoxy.gensiss2money.Core.Cash;
 import net.FoxyWoxy.gensiss2money.Core.Items.ModItems;
 import net.FoxyWoxy.gensiss2money.Core.Items.Money;
 import net.FoxyWoxy.gensiss2money.Core.MoneyConfig;
+import net.FoxyWoxy.gensiss2money.Core.WorldStorage;
 import net.FoxyWoxy.gensiss2money.Feature.GUI.AdvancementGUI;
+
+import net.FoxyWoxy.gensiss2money.Feature.GUI.ShopGUI;
+import net.FoxyWoxy.gensiss2money.Feature.GUI.VoidMarketGUI;
+import net.FoxyWoxy.gensiss2money.Feature.Market.OrderBook;
+import net.FoxyWoxy.gensiss2money.Feature.Market.MarketCatalog;
+import net.FoxyWoxy.gensiss2money.Feature.Market.MarketItem;
 import net.FoxyWoxy.gensiss2money.Feature.GUI.DailyLoginGUI;
 import net.FoxyWoxy.gensiss2money.Feature.GUI.LeaderboardGUI;
 import net.FoxyWoxy.gensiss2money.Feature.GUI.MoneyConvertGUI;
@@ -22,6 +29,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -29,23 +37,31 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
+import java.util.UUID;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Everything under /genesis debug (op only). <players> = any player selector (@s, @a, a name...)
+ * Everything under /genesis debug money (op only). <players> = any player selector (@s, @a, a name...)
  *
  *  balance get <players> | list | add <players> <cents> | set <players> <cents>
  *          | transfer <from> <to> <cents> | payout <players>
- *  money worth <players> | clear <players> | deposit <players>
+ *  money worth <players> | clear <players> | deposit <players> | giveall [players] [amount]
+ *        | textures [game|accurate]                          (that's /genesis debug money money ...)
  *  pay <players> <cents>
  *  inventory fill <players> | unfill <players>
  *  daily info <players> | set <players> <day> | claim <players> | reset <players> | preview [weeks]
  *  advancements recheck <players> | recount <players> | total | price <id>
  *  leaderboard top <earned|advancements|streak> | set <stat> <players> <value> | reset <players>
- *  gui <daily|advancements|leaderboard|wallet|atm> <players>
+ *  market stats | supply | networth [top] | prices | book <item> | orders <players> | all | cancel <players>
+ *         | remove <orderId> | expire | catalog reset | reload
+ *  storage status | migrate
+ *  gui <daily|advancements|leaderboard|wallet|atm|sell|buy|shop> <players>
  *  config show | reload
  */
 public final class DebugCommands {
@@ -56,15 +72,18 @@ public final class DebugCommands {
                 dispatcher.register(Commands.literal("genesis")
                         .then(Commands.literal("debug")
                                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                                .then(balanceTree())
-                                .then(moneyTree())
-                                .then(payTree())
-                                .then(inventoryTree())
-                                .then(dailyTree())
-                                .then(advancementTree())
-                                .then(leaderboardTree())
-                                .then(guiTree())
-                                .then(configTree()))));
+                                .then(Commands.literal("money")
+                                        .then(balanceTree())
+                                        .then(moneyTree())
+                                        .then(payTree())
+                                        .then(inventoryTree())
+                                        .then(dailyTree())
+                                        .then(advancementTree())
+                                        .then(leaderboardTree())
+                                        .then(marketTree())
+                                        .then(storageTree())
+                                        .then(guiTree())
+                                        .then(configTree())))));
     }
 
     // ================= balance =================
@@ -131,22 +150,39 @@ public final class DebugCommands {
 
     private static int balanceList(CommandSourceStack source) {
         List<Leaderboard.Known> known = Leaderboard.knownBalances(source.getServer());
-        long total = 0;
-        for (Leaderboard.Known k : known) total += k.balance();
+        long total = 0, held = 0;
+        for (Leaderboard.Known k : known) {
+            total += k.balance();
+            held += heldOf(k.uuid());
+        }
 
         int rank = 0;
         for (Leaderboard.Known k : known) {
             if (++rank > 25) break; // keep chat readable
-            say(source, rank + ". " + k.name() + ": " + Cash.fmt(k.balance()) + (k.online() ? "" : " (offline)"));
+            long h = heldOf(k.uuid());
+            say(source, rank + ". " + k.name() + ": " + Cash.fmt(k.balance())
+                    + (h > 0 ? " (+" + Cash.fmt(h) + " in shop orders)" : "") + (k.online() ? "" : " (offline)"));
         }
-        say(source, "Total in balances: " + Cash.fmt(total) + " across " + known.size() + " player(s)");
+        say(source, "Total in balances: " + Cash.fmt(total) + " + " + Cash.fmt(held) + " held in shop orders, across "
+                + known.size() + " player(s)");
         return known.size();
+    }
+
+    /** Money tied up in a player's shop orders (held by buy orders + waiting to be claimed). */
+    private static long heldOf(String uuid) {
+        try {
+            return OrderBook.heldCents(UUID.fromString(uuid));
+        } catch (IllegalArgumentException e) {
+            return 0;
+        }
     }
 
     // ================= money items =================
 
     private static LiteralArgumentBuilder<CommandSourceStack> moneyTree() {
         return Commands.literal("money")
+                .then(MoneyCommand.giveAllTree())
+                .then(MoneyCommand.texturesTree())
                 // balance + the money items they're carrying
                 .then(Commands.literal("worth")
                         .then(Commands.argument("targets", EntityArgument.players())
@@ -379,15 +415,225 @@ public final class DebugCommands {
     }
 
     private static int showTop(CommandSourceStack source, Leaderboard.Sort sort) {
-        List<Leaderboard.Ranked> ranked = Leaderboard.ranked(sort);
+        List<Leaderboard.Ranked> ranked = Leaderboard.ranked(sort, source.getServer());
         int rank = 0;
         for (Leaderboard.Ranked r : ranked) {
             if (++rank > 10) break;
-            long v = Leaderboard.value(sort, r.entry());
+            long v = Leaderboard.value(sort, r);
             say(source, rank + ". " + r.entry().name + ": " + (sort == Leaderboard.Sort.EARNED ? Cash.fmt(v) : String.valueOf(v)));
         }
         if (ranked.isEmpty()) say(source, "Nobody has a score yet");
         return ranked.size();
+    }
+
+    // ================= market =================
+
+    private static LiteralArgumentBuilder<CommandSourceStack> marketTree() {
+        return Commands.literal("market")
+                // money parked in the order book (it is not in any balance or inventory)
+                .then(Commands.literal("stats")
+                        .executes(ctx -> {
+                            OrderBook.Stats st = OrderBook.stats();
+                            say(ctx.getSource(), st.orders() + " open order(s). Held in buy orders: " + Cash.fmt(st.escrowCents())
+                                    + ". Waiting to be claimed: " + Cash.fmt(st.unclaimedCents()) + " and " + st.unclaimedItems() + " item(s)");
+                            return st.orders();
+                        }))
+                // every cent we can account for: balances + the order book (bills lying in inventories/chests are not tracked)
+                .then(Commands.literal("supply")
+                        .executes(ctx -> {
+                            long balances = 0;
+                            for (Leaderboard.Known k : Leaderboard.knownBalances(ctx.getSource().getServer())) balances += k.balance();
+                            OrderBook.Stats st = OrderBook.stats();
+                            long inBook = st.escrowCents() + st.unclaimedCents();
+                            say(ctx.getSource(), "Balances: " + Cash.fmt(balances) + ", order book: " + Cash.fmt(inBook)
+                                    + " (" + Cash.fmt(st.escrowCents()) + " held + " + Cash.fmt(st.unclaimedCents()) + " to claim)"
+                                    + ", tracked total: " + Cash.fmt(balances + inBook));
+                            say(ctx.getSource(), "Bills in inventories and containers are not counted.");
+                            return 1;
+                        }))
+                // balance + money held in orders, for the players you name or for everyone known
+                .then(Commands.literal("networth")
+                        .executes(ctx -> netWorth(ctx.getSource(), null))
+                        .then(Commands.literal("top").executes(ctx -> netWorth(ctx.getSource(), null)))
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .executes(ctx -> netWorth(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))))
+                .then(Commands.literal("prices")
+                        .executes(ctx -> {
+                            for (MarketItem mi : MarketCatalog.all()) {
+                                say(ctx.getSource(), mi.id() + ": void pays " + Cash.fmtUnit(mi.sell()) + ", charges " + Cash.fmtUnit(mi.buy())
+                                        + (mi.canOrder() ? ", orders " + Cash.fmt(mi.minOrder()) + "-" + Cash.fmt(mi.maxOrder()) : ", no orders"));
+                            }
+                            return MarketCatalog.all().size();
+                        }))
+                // the order book for one item
+                .then(Commands.literal("book")
+                        .then(Commands.argument("item", StringArgumentType.greedyString())
+                                .suggests((ctx, builder) -> {
+                                    List<String> ids = new java.util.ArrayList<>();
+                                    for (MarketItem mi : MarketCatalog.all()) ids.add(mi.id());
+                                    return SharedSuggestionProvider.suggest(ids, builder);
+                                })
+                                .executes(ctx -> {
+                                    String text = StringArgumentType.getString(ctx, "item").trim();
+                                    MarketItem mi = MarketCatalog.byId(text.contains(":") ? text : "minecraft:" + text);
+                                    if (mi == null) {
+                                        ctx.getSource().sendFailure(Component.literal("Not in the market: " + text));
+                                        return 0;
+                                    }
+                                    say(ctx.getSource(), mi.id() + " (void pays " + Cash.fmtUnit(mi.sell()) + ", charges " + Cash.fmtUnit(mi.buy()) + ")");
+                                    for (OrderBook.Level l : OrderBook.depth(mi.id(), true, 10)) {
+                                        say(ctx.getSource(), "  BUY  " + Cash.fmt(l.price()) + " x" + l.qty() + " (" + l.orders() + " order(s))");
+                                    }
+                                    for (OrderBook.Level l : OrderBook.depth(mi.id(), false, 10)) {
+                                        say(ctx.getSource(), "  SELL " + Cash.fmt(l.price()) + " x" + l.qty() + " (" + l.orders() + " order(s))");
+                                    }
+                                    return 1;
+                                })))
+                .then(Commands.literal("orders")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .executes(ctx -> {
+                                    int n = 0;
+                                    for (ServerPlayer p : EntityArgument.getPlayers(ctx, "targets")) {
+                                        for (OrderBook.Order o : OrderBook.mine(p.getUUID())) {
+                                            n++;
+                                            say(ctx.getSource(), p.getName().getString() + " " + describe(o));
+                                        }
+                                    }
+                                    if (n == 0) say(ctx.getSource(), "No orders");
+                                    return n;
+                                })))
+                // every order on the server, offline players included (first 40)
+                .then(Commands.literal("all")
+                        .executes(ctx -> {
+                            int n = 0;
+                            for (OrderBook.Order o : OrderBook.all()) {
+                                if (++n > 40) {
+                                    say(ctx.getSource(), "... and " + (OrderBook.all().size() - 40) + " more");
+                                    break;
+                                }
+                                say(ctx.getSource(), o.ownerName + " " + describe(o));
+                            }
+                            if (n == 0) say(ctx.getSource(), "No orders");
+                            return n;
+                        }))
+                // cancels everything for online players; refunds wait on the orders until claimed
+                .then(Commands.literal("cancel")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .executes(ctx -> run(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
+                                        OrderBook::cancelAll, "Cancelled all shop orders"))))
+                // closes one order by its id (see "all"), works for offline owners too
+                .then(Commands.literal("remove")
+                        .then(Commands.argument("id", LongArgumentType.longArg(1))
+                                .executes(ctx -> {
+                                    long id = LongArgumentType.getLong(ctx, "id");
+                                    if (!OrderBook.adminCancel(ctx.getSource().getServer(), id)) {
+                                        ctx.getSource().sendFailure(Component.literal("No order #" + id));
+                                        return 0;
+                                    }
+                                    say(ctx.getSource(), "Closed order #" + id + ". The owner gets the rest back when they claim or log in.");
+                                    return 1;
+                                })))
+                // runs the expiry check now instead of waiting for the timer
+                .then(Commands.literal("expire")
+                        .executes(ctx -> {
+                            int n = OrderBook.sweepExpired(ctx.getSource().getServer());
+                            say(ctx.getSource(), n + " order(s) expired (limit: " + MoneyConfig.marketOrderExpiryHours + "h)");
+                            return n;
+                        }))
+                .then(Commands.literal("catalog")
+                        .then(Commands.literal("reset")
+                                .executes(ctx -> {
+                                    MarketCatalog.resetToDefaults();
+                                    say(ctx.getSource(), "genesiss2_market.json rewritten with the defaults (old one saved as .bak), "
+                                            + MarketCatalog.all().size() + " items");
+                                    return 1;
+                                })))
+                .then(Commands.literal("reload")
+                        .executes(ctx -> {
+                            MarketCatalog.load();
+                            say(ctx.getSource(), "Reloaded genesiss2_market.json (" + MarketCatalog.all().size() + " items)");
+                            return 1;
+                        }));
+    }
+
+    private static String describe(OrderBook.Order o) {
+        return "#" + o.id + " " + (o.buy ? "BUY " : "SELL ") + o.filled + "/" + o.amount + " " + o.item + " @ " + Cash.fmt(o.price)
+                + " (to claim: " + o.itemsToClaim + " items, " + Cash.fmt(o.centsToClaim) + ")" + (o.expired ? " [closed]" : "");
+    }
+
+    /** Balance + money in orders. players == null: everyone we know, richest first. */
+    private static int netWorth(CommandSourceStack source, Collection<ServerPlayer> players) {
+        if (players != null) {
+            for (ServerPlayer p : players) {
+                long bal = Balance.get(p);
+                long held = OrderBook.heldCents(p.getUUID());
+                say(source, p.getName().getString() + ": " + Cash.fmt(bal) + " balance + " + Cash.fmt(held)
+                        + " in orders = " + Cash.fmt(bal + held));
+            }
+            return players.size();
+        }
+        List<Leaderboard.Known> known = new java.util.ArrayList<>(Leaderboard.knownBalances(source.getServer()));
+        known.sort(java.util.Comparator.comparingLong((Leaderboard.Known k) -> k.balance() + heldOf(k.uuid())).reversed());
+        int rank = 0;
+        for (Leaderboard.Known k : known) {
+            if (++rank > 25) break;
+            long h = heldOf(k.uuid());
+            say(source, rank + ". " + k.name() + ": " + Cash.fmt(k.balance() + h) + " (" + Cash.fmt(k.balance()) + " + " + Cash.fmt(h) + " in orders)"
+                    + (k.online() ? "" : " (offline)"));
+        }
+        return known.size();
+    }
+
+    // ================= storage =================
+
+    private static LiteralArgumentBuilder<CommandSourceStack> storageTree() {
+        return Commands.literal("storage")
+                .then(Commands.literal("status")
+                        .executes(ctx -> {
+                            CommandSourceStack s = ctx.getSource();
+                            say(s, "storage_in_world=" + MoneyConfig.storageInWorld + " (changing it needs a restart)");
+                            say(s, "leaderboard: " + WorldStorage.leaderboardFile());
+                            say(s, "orders: " + WorldStorage.ordersFile());
+                            say(s, "old config-folder files still waiting to be moved: "
+                                    + (Files.exists(WorldStorage.legacyLeaderboard()) ? "genesiss2_leaderboard.json " : "")
+                                    + (Files.exists(WorldStorage.legacyOrders()) ? "genesiss2_bazaar.json" : "")
+                                    + (!Files.exists(WorldStorage.legacyLeaderboard()) && !Files.exists(WorldStorage.legacyOrders()) ? "none" : ""));
+                            return 1;
+                        }))
+                // moves the old config-folder data into THIS world. Merges (never overwrites a player who has more),
+                // then renames the old files to *.migrated so they can't be imported into a second world by accident.
+                .then(Commands.literal("migrate")
+                        .executes(ctx -> {
+                            CommandSourceStack s = ctx.getSource();
+                            if (!WorldStorage.inWorld()) {
+                                s.sendFailure(Component.literal("storage_in_world is false, so there is nothing to move to. Set it to true and restart."));
+                                return 0;
+                            }
+                            int moved = 0;
+                            try {
+                                Path lb = WorldStorage.legacyLeaderboard();
+                                if (Files.exists(lb)) {
+                                    int n = Leaderboard.importLegacy(lb);
+                                    WorldStorage.retire(lb);
+                                    say(s, "Leaderboard: " + n + " player entr(ies) moved into this world");
+                                    moved++;
+                                }
+                                Path ob = WorldStorage.legacyOrders();
+                                if (Files.exists(ob)) {
+                                    int n = OrderBook.importLegacy(ob);
+                                    WorldStorage.retire(ob);
+                                    say(s, "Orders: " + n + " order(s) moved into this world (they get new ids)");
+                                    moved++;
+                                }
+                            } catch (IOException | RuntimeException e) {
+                                e.printStackTrace();
+                                s.sendFailure(Component.literal("Migration failed, see the server log: " + e.getMessage()));
+                                return 0;
+                            }
+                            if (moved == 0) say(s, "Nothing to move: no old files in the config folder");
+                            else say(s, "Done. Old files were renamed to *.migrated (kept as a backup).");
+                            return moved;
+                        }));
     }
 
     // ================= open menus for someone =================
@@ -398,7 +644,10 @@ public final class DebugCommands {
                 .then(guiOf("advancements", AdvancementGUI::new))
                 .then(guiOf("leaderboard", LeaderboardGUI::new))
                 .then(guiOf("wallet", p -> new MoneyConvertGUI(p, "Wallet", MoneyConfig.keepBalanceWallet, null)))
-                .then(guiOf("atm", p -> new MoneyConvertGUI(p, "ATM", MoneyConfig.keepBalanceAtm, null)));
+                .then(guiOf("atm", p -> new MoneyConvertGUI(p, "ATM", MoneyConfig.keepBalanceAtm, null)))
+                .then(guiOf("sell", p -> new VoidMarketGUI(p, VoidMarketGUI.Mode.SELL)))
+                .then(guiOf("buy", p -> new VoidMarketGUI(p, VoidMarketGUI.Mode.BUY)))
+                .then(guiOf("shop", ShopGUI::new));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> guiOf(String name, Function<ServerPlayer, SimpleGui> factory) {
@@ -423,13 +672,18 @@ public final class DebugCommands {
                                     + ", week_scale=" + MoneyConfig.dailyWeekScale
                                     + ", day7_bonus=" + MoneyConfig.dailyWeekBonus
                                     + ", max=" + MoneyConfig.dailyMaxCents);
+                            say(s, "market: tax=" + MoneyConfig.marketTaxPercent + "%, max_orders=" + MoneyConfig.marketMaxOrders
+                                    + ", max_amount=" + MoneyConfig.marketMaxAmount + ", expiry_hours=" + MoneyConfig.marketOrderExpiryHours
+                                    + ", pay_to_balance=" + MoneyConfig.marketPayToBalance + ", items=" + MarketCatalog.all().size());
+                            say(s, "storage_in_world=" + MoneyConfig.storageInWorld);
                             return 1;
                         }))
                 .then(Commands.literal("reload")
                         .executes(ctx -> {
                             MoneyConfig.load();
                             AdvancementRewards.load();
-                            say(ctx.getSource(), "Reloaded genesiss2_money.properties and genesiss2_advancements.json");
+                            MarketCatalog.load();
+                            say(ctx.getSource(), "Reloaded genesiss2_money.properties, genesiss2_advancements.json and genesiss2_market.json");
                             return 1;
                         }));
     }

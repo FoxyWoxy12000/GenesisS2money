@@ -4,7 +4,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
-import net.fabricmc.loader.api.FabricLoader;
+import net.FoxyWoxy.gensiss2money.Core.MoneyConfig;
+import net.FoxyWoxy.gensiss2money.Core.WorldStorage;
+import net.FoxyWoxy.gensiss2money.Feature.Market.OrderBook;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -46,15 +48,17 @@ public final class Leaderboard {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Type TYPE = new TypeToken<Map<String, Entry>>() {}.getType();
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("genesiss2_leaderboard.json");
     private static Map<String, Entry> entries = new HashMap<>();
 
     private Leaderboard() {}
 
+    /** Called when a world starts (see WorldStorage). */
     public static void load() {
+        entries = new HashMap<>();
+        Path file = WorldStorage.leaderboardFile();
         try {
-            if (Files.exists(FILE)) {
-                Map<String, Entry> m = GSON.fromJson(Files.readString(FILE), TYPE);
+            if (file != null && Files.exists(file)) {
+                Map<String, Entry> m = GSON.fromJson(Files.readString(file), TYPE);
                 if (m != null) entries = m;
             }
         } catch (IOException | RuntimeException e) {
@@ -62,12 +66,32 @@ public final class Leaderboard {
         }
     }
 
+    /** Called when the world stops, so the next world never sees this one's data. */
+    public static void unload() {
+        entries = new HashMap<>();
+    }
+
     private static void save() {
-        try {
-            Files.writeString(FILE, GSON.toJson(entries));
-        } catch (IOException e) {
-            e.printStackTrace();
+        WorldStorage.write(WorldStorage.leaderboardFile(), GSON.toJson(entries));
+    }
+
+    /**
+     * Debug: merges a legacy (config folder) leaderboard file into the current data. Players that are
+     * already known keep whichever entry has earned more. Returns how many entries were added or replaced.
+     */
+    public static int importLegacy(Path legacy) throws IOException {
+        Map<String, Entry> old = GSON.fromJson(Files.readString(legacy), TYPE);
+        if (old == null) return 0;
+        int changed = 0;
+        for (Map.Entry<String, Entry> e : old.entrySet()) {
+            Entry current = entries.get(e.getKey());
+            if (current == null || e.getValue().earned >= current.earned) {
+                entries.put(e.getKey(), e.getValue());
+                changed++;
+            }
         }
+        save();
+        return changed;
     }
 
     public record Known(String uuid, String name, long balance, boolean online) {}
@@ -218,13 +242,46 @@ public final class Leaderboard {
         };
     }
 
+    /**
+     * True when balances are kept (keep_balance_wallet or keep_balance_atm). Then the money board ranks
+     * what players HAVE (balance + money held in shop orders) instead of what they earned.
+     */
+    public static boolean balanceMode() {
+        return MoneyConfig.keepBalanceWallet || MoneyConfig.keepBalanceAtm;
+    }
+
+    /** What a ranked player's score is for this tab. */
+    public static long value(Sort sort, Ranked r) {
+        if (sort == Sort.EARNED && balanceMode()) return wealth(r.uuid(), r.entry());
+        return value(sort, r.entry());
+    }
+
+    /** Balance (live for online players, as of logout for offline ones) plus money held in shop orders. */
+    public static long wealth(String uuid, Entry e) {
+        long held = 0;
+        try {
+            held = OrderBook.heldCents(java.util.UUID.fromString(uuid));
+        } catch (IllegalArgumentException ignored) {
+        }
+        return e.balance + held;
+    }
+
+    private static void refreshOnline(MinecraftServer server) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            Entry e = entries.get(p.getUUID().toString());
+            if (e != null) e.balance = Balance.get(p); // in memory only, saved when they leave
+        }
+    }
+
     /** Everyone with a score above zero, best first. */
-    public static List<Ranked> ranked(Sort sort) {
+    public static List<Ranked> ranked(Sort sort, MinecraftServer server) {
+        if (sort == Sort.EARNED && balanceMode() && server != null) refreshOnline(server);
         List<Ranked> out = new ArrayList<>();
         for (Map.Entry<String, Entry> e : entries.entrySet()) {
-            if (value(sort, e.getValue()) > 0) out.add(new Ranked(e.getKey(), e.getValue()));
+            Ranked r = new Ranked(e.getKey(), e.getValue());
+            if (value(sort, r) > 0) out.add(r);
         }
-        out.sort(Comparator.comparingLong((Ranked r) -> value(sort, r.entry())).reversed()
+        out.sort(Comparator.comparingLong((Ranked r) -> value(sort, r)).reversed()
                 .thenComparing(r -> r.entry().name));
         return out;
     }

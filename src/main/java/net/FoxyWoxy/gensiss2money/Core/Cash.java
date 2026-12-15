@@ -9,6 +9,7 @@ import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Small shared helpers: formatting cents, paying cents out as bills/coins, one-player sounds. */
@@ -29,6 +30,19 @@ public final class Cash {
             left -= (long) counts[i] * all[i].cents;
         }
         deliver(player, counts);
+    }
+
+    /**
+     * Market payouts. When balances are kept (and market_pay_to_balance is on) the money goes straight to the
+     * balance, otherwise it is paid out as bills like everything else.
+     */
+    public static void payout(ServerPlayer player, long cents) {
+        if (cents <= 0) return;
+        if (MoneyConfig.marketPayToBalance && (MoneyConfig.keepBalanceWallet || MoneyConfig.keepBalanceAtm)) {
+            Balance.add(player, cents);
+        } else {
+            pay(player, cents);
+        }
     }
 
     /** Gives a fixed number of one bill/coin (mob drops, debug commands). */
@@ -115,6 +129,65 @@ public final class Cash {
             }
         }
         return room;
+    }
+
+
+    /** Like fmt(), but for per-item prices that can be below one cent (e.g. $0.001). */
+    public static String fmtUnit(double cents) {
+        java.math.BigDecimal d = java.math.BigDecimal.valueOf(cents).movePointLeft(2).stripTrailingZeros();
+        if (d.scale() < 2) d = d.setScale(2);
+        return "$" + d.toPlainString();
+    }
+
+    /** Everything this player can spend: wallet/ATM balance + money items in the inventory. */
+    public static long carried(ServerPlayer player) {
+        long total = Balance.get(player);
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty()) continue;
+            for (Money m : Money.values()) {
+                if (s.is(ModItems.MONEY.get(m))) {
+                    total += (long) m.cents * s.getCount();
+                    break;
+                }
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Takes cents from the player: balance first, then money items (smallest first).
+     * Change is paid back as items. Returns false (and takes nothing) if they can't afford it.
+     */
+    public static boolean charge(ServerPlayer player, long cents) {
+        if (cents <= 0) return true;
+        if (carried(player) < cents) return false;
+
+        long fromBalance = Math.min(Balance.get(player), cents);
+        long rest = cents - fromBalance;
+        long removed = 0;
+        var inv = player.getInventory();
+
+        if (rest > 0) {
+            for (Money m : Money.values()) { // enum order = smallest first
+                Item item = ModItems.MONEY.get(m);
+                for (int i = 0; i < inv.getContainerSize() && removed < rest; i++) {
+                    ItemStack s = inv.getItem(i);
+                    if (s.isEmpty() || !s.is(item)) continue;
+                    long needed = (rest - removed + m.cents - 1) / m.cents; // round up
+                    int take = (int) Math.min(s.getCount(), needed);
+                    s.shrink(take);
+                    if (s.isEmpty()) inv.setItem(i, ItemStack.EMPTY);
+                    removed += (long) take * m.cents;
+                }
+                if (removed >= rest) break;
+            }
+        }
+        if (fromBalance > 0) Balance.add(player, -fromBalance);
+        long change = removed - rest;
+        if (change > 0) pay(player, change);
+        return true;
     }
 
     /** The biggest single bill/coin that fits in this amount (used as the icon in the daily UI). */

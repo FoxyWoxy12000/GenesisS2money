@@ -32,7 +32,7 @@ public class LeaderboardGUI extends SimpleGui {
 
     private static String label(Leaderboard.Sort s) {
         return switch (s) {
-            case EARNED -> "Total earned";
+            case EARNED -> Leaderboard.balanceMode() ? "Total balance" : "Total earned";
             case ADVANCEMENTS -> "Advancements";
             case STREAK -> "Best streak";
         };
@@ -56,7 +56,7 @@ public class LeaderboardGUI extends SimpleGui {
         setSlot(4, tab(Leaderboard.Sort.ADVANCEMENTS, Items.BOOK));
         setSlot(6, tab(Leaderboard.Sort.STREAK, Items.CLOCK));
 
-        List<Leaderboard.Ranked> ranked = Leaderboard.ranked(sort);
+        List<Leaderboard.Ranked> ranked = Leaderboard.ranked(sort, getPlayer().level().getServer());
         String me = getPlayer().getUUID().toString();
 
         for (int i = 0; i < RANK_SLOTS.length && i < ranked.size(); i++) {
@@ -70,7 +70,7 @@ public class LeaderboardGUI extends SimpleGui {
             boolean mine = r.uuid().equals(me);
             GuiElementBuilder b = new GuiElementBuilder(icon)
                     .setName(line("#" + (i + 1) + " " + r.entry().name, mine ? ChatFormatting.GREEN : ChatFormatting.YELLOW))
-                    .addLoreLine(line(label(sort) + ": " + show(sort, Leaderboard.value(sort, r.entry())), ChatFormatting.WHITE))
+                    .addLoreLine(line(label(sort) + ": " + show(sort, Leaderboard.value(sort, r)), ChatFormatting.WHITE))
                     .addLoreLine(line("Earned " + Cash.fmt(r.entry().earned), ChatFormatting.GOLD))
                     .addLoreLine(line(r.entry().advancements + " advancements, best streak " + r.entry().bestStreak,
                             ChatFormatting.GRAY));
@@ -80,7 +80,7 @@ public class LeaderboardGUI extends SimpleGui {
 
         if (ranked.isEmpty()) {
             setSlot(22, new GuiElementBuilder(Items.BARRIER)
-                    .setName(line("Nobody has earned anything yet", ChatFormatting.RED)));
+                    .setName(line("Nobody is on the board yet", ChatFormatting.RED)));
         }
 
         // your own rank
@@ -98,7 +98,7 @@ public class LeaderboardGUI extends SimpleGui {
         } else {
             you.setName(line("Your rank: #" + rank, ChatFormatting.GREEN))
                     .addLoreLine(line(label(sort) + ": " + show(sort,
-                            Leaderboard.value(sort, ranked.get(rank - 1).entry())), ChatFormatting.WHITE));
+                            Leaderboard.value(sort, ranked.get(rank - 1))), ChatFormatting.WHITE));
         }
         setSlot(YOU_SLOT, you);
     }
