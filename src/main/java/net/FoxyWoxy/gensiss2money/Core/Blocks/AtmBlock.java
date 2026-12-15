@@ -84,7 +84,7 @@ public class AtmBlock extends Block implements PolymerBlock, BlockWithElementHol
         display.setYaw(state.getValue(FACING).toYRot());
 
         Direction facing = state.getValue(FACING);
-        Vector3f local = new Vector3f(0.094f, 1.031f, -0.08f); // screen centre, tune this
+        Vector3f local = new Vector3f(0.094f, 1.031f, -0.08f); // screen center, tune this
         local.rotateY((float) Math.toRadians(180 - facing.toYRot()));
 
         AtmHolder holder = new AtmHolder(new Vec3(local.x, local.y, local.z), facing.toYRot());

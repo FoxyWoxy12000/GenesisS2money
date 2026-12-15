@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
  *  buy  = what the VOID CHARGES you per item (cents, can be below 1)
  * Shop orders must sit strictly between the two, so players always beat the void.
  */
-public record MarketItem(String id, Item item, double sell, double buy) {
+public record MarketItem(String id, Item item, double sell, double buy, Category category) {
 
     /** Lowest price (whole cents) an order may use: just above what the void pays. */
     public long minOrder() { return (long) Math.floor(sell) + 1; }

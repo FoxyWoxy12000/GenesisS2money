@@ -35,7 +35,7 @@ public final class MoneyConfig {
     public static boolean marketPayToBalance = true; // with keep_balance on, market payouts go to the balance instead of bills
     // where order + leaderboard data live: true = <world>/genesiss2money/ (per world), false = the config folder (shared by every world)
     public static boolean storageInWorld = true;
-    public static double marketTaxPercent = 1.25;  // cut taken from player-to-player sales (sell offers), 0 = off
+    public static double marketTaxPercent = 0;  // cut taken from player-to-player sales (sell offers), 0 = off
     public static int marketMaxOrders = 14;        // open orders per player (1-36, the order screen has 36 slots)
     public static int marketMaxAmount = 71680;     // most items in one order
 

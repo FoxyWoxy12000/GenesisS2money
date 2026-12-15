@@ -5,6 +5,7 @@ import eu.pb4.sgui.api.gui.SimpleGui;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
 import net.FoxyWoxy.gensiss2money.Core.MoneyConfig;
 import net.FoxyWoxy.gensiss2money.Feature.Market.OrderBook;
+import net.FoxyWoxy.gensiss2money.Feature.Market.Category;
 import net.FoxyWoxy.gensiss2money.Feature.Market.ItemUtil;
 import net.FoxyWoxy.gensiss2money.Feature.Market.MarketCatalog;
 import net.FoxyWoxy.gensiss2money.Feature.Market.MarketItem;
@@ -25,7 +26,7 @@ import java.util.List;
  * /shop: the player market. Four screens in one menu:
  *  BROWSE  every tradable item with its best prices
  *  ITEM    the order book for one item, plus "create buy order" / "create sell offer"
- *  SETUP   pick amount and price with the +/- buttons, then confirm
+ *  SETUP   pick amount and price with the +/- buttons or by typing them in an anvil, then confirm
  *  ORDERS  your open orders: click to claim, shift-click to cancel
  */
 public class ShopGUI extends SimpleGui {
@@ -35,6 +36,7 @@ public class ShopGUI extends SimpleGui {
 
     private final List<MarketItem> list = new ArrayList<>(MarketCatalog.all());
     private View view = View.BROWSE;
+    private Category cat = null; // null = every category
     private int page = 0;
     private MarketItem selected;
     private boolean setupBuy;
@@ -45,6 +47,21 @@ public class ShopGUI extends SimpleGui {
 
     public ShopGUI(ServerPlayer player) {
         super(MenuType.GENERIC_9x6, player, false);
+        redraw();
+    }
+
+    /** Re-opens with the same state (used after the anvil closes). */
+    private ShopGUI(ServerPlayer player, ShopGUI from) {
+        super(MenuType.GENERIC_9x6, player, false);
+        this.view = from.view;
+        this.cat = from.cat;
+        this.page = from.page;
+        this.selected = from.selected;
+        this.setupBuy = from.setupBuy;
+        this.setupQty = from.setupQty;
+        this.setupPrice = from.setupPrice;
+        this.status = from.status;
+        this.statusOk = from.statusOk;
         redraw();
     }
 
@@ -90,23 +107,34 @@ public class ShopGUI extends SimpleGui {
 
     // ---- BROWSE ----
 
+    private List<MarketItem> visible() {
+        if (cat == null) return list;
+        List<MarketItem> out = new ArrayList<>();
+        for (MarketItem mi : list) if (mi.category() == cat) out.add(mi);
+        return out;
+    }
+
     private void drawBrowse() {
         ServerPlayer p = getPlayer();
         setTitle(Component.literal("Shop"));
-        setSlot(4, header(Items.EMERALD, "Player Shop",
+
+        // top row: info, category tabs, your orders
+        setSlot(0, header(Items.EMERALD, "Player Shop",
                 "Players trade here at prices set by players.",
                 "The void's prices are always worse."));
-        setSlot(2, new GuiElementBuilder(Items.ENDER_CHEST).setName(line("Buy from the void", ChatFormatting.YELLOW))
-                .addLoreLine(line("Instant, but expensive.", ChatFormatting.GRAY))
-                .setCallback(() -> new VoidMarketGUI(p, VoidMarketGUI.Mode.BUY).open()));
-        setSlot(3, new GuiElementBuilder(Items.HOPPER).setName(line("Sell to the void", ChatFormatting.YELLOW))
-                .addLoreLine(line("Instant, but cheap.", ChatFormatting.GRAY))
-                .setCallback(() -> new VoidMarketGUI(p, VoidMarketGUI.Mode.SELL).open()));
-        setSlot(6, ordersButton());
+        setSlot(1, tab(null, "All items", Items.CHEST));
+        int slot = 2;
+        for (Category c : Category.values()) {
+            boolean any = false;
+            for (MarketItem mi : list) if (mi.category() == c) { any = true; break; }
+            if (any && slot <= 7) setSlot(slot++, tab(c, c.label, c.icon));
+        }
+        setSlot(8, ordersButton());
 
+        List<MarketItem> shown = visible();
         int from = page * PER_PAGE;
-        for (int i = 0; i < PER_PAGE && from + i < list.size(); i++) {
-            MarketItem mi = list.get(from + i);
+        for (int i = 0; i < PER_PAGE && from + i < shown.size(); i++) {
+            MarketItem mi = shown.get(from + i);
             long bestBuy = OrderBook.bestBuy(mi.id());
             long bestSell = OrderBook.bestSell(mi.id());
             GuiElementBuilder b = GuiElementBuilder.from(new ItemStack(mi.item()))
@@ -122,9 +150,30 @@ public class ShopGUI extends SimpleGui {
             setSlot(9 + i, b);
         }
 
-        int lastPage = Math.max(0, (list.size() - 1) / PER_PAGE);
+        // bottom row: paging + the instant void screens
+        int lastPage = Math.max(0, (shown.size() - 1) / PER_PAGE);
         if (page > 0) setSlot(45, button(Items.ARROW, "Previous page", ChatFormatting.YELLOW, () -> { page--; redraw(); }));
         if (page < lastPage) setSlot(53, button(Items.ARROW, "Next page", ChatFormatting.YELLOW, () -> { page++; redraw(); }));
+        setSlot(47, new GuiElementBuilder(Items.ENDER_CHEST).setName(line("Buy from the void (/buy)", ChatFormatting.YELLOW))
+                .addLoreLine(line("Instant, but expensive.", ChatFormatting.GRAY))
+                .setCallback(() -> new VoidMarketGUI(p, VoidMarketGUI.Mode.BUY).open()));
+        setSlot(51, new GuiElementBuilder(Items.HOPPER).setName(line("Sell to the void (/sell)", ChatFormatting.YELLOW))
+                .addLoreLine(line("Instant, but cheap.", ChatFormatting.GRAY))
+                .setCallback(() -> new VoidMarketGUI(p, VoidMarketGUI.Mode.SELL).open()));
+    }
+
+    private GuiElementBuilder tab(Category c, String label, net.minecraft.world.item.Item icon) {
+        boolean selected = c == cat;
+        GuiElementBuilder b = new GuiElementBuilder(icon)
+                .setName(line(label, selected ? ChatFormatting.YELLOW : ChatFormatting.WHITE))
+                .setCallback(() -> {
+                    cat = c;
+                    page = 0;
+                    Cash.play(getPlayer(), SoundEvents.EXPERIENCE_ORB_PICKUP, 0.3f, 1.6f);
+                    redraw();
+                });
+        if (selected) b.glow();
+        return b;
     }
 
     private GuiElementBuilder ordersButton() {
@@ -246,7 +295,9 @@ public class ShopGUI extends SimpleGui {
             setSlot(qtySlots[i], step((d > 0 ? "+" : "-") + Math.abs(d), d > 0, () -> setupQty = clampQty((long) setupQty + d)));
         }
         setSlot(13, new GuiElementBuilder(Items.PAPER).setName(line("Amount: " + setupQty, ChatFormatting.YELLOW))
-                .addLoreLine(line(setupBuy ? "How many you want to buy" : "You have " + ItemUtil.count(getPlayer(), mi.item()), ChatFormatting.GRAY)));
+                .addLoreLine(line(setupBuy ? "How many you want to buy" : "You have " + ItemUtil.count(getPlayer(), mi.item()), ChatFormatting.GRAY))
+                .addLoreLine(line("Click to type an amount", ChatFormatting.YELLOW))
+                .setCallback(() -> typeAmount()));
         setSlot(17, button(Items.NETHER_STAR, "Max", ChatFormatting.YELLOW, () -> {
             if (setupBuy) {
                 long afford = setupPrice <= 0 ? 1 : Cash.carried(getPlayer()) / setupPrice;
@@ -265,7 +316,9 @@ public class ShopGUI extends SimpleGui {
             setSlot(priceSlots[i], step((d > 0 ? "+" : "-") + Cash.fmt(Math.abs(d)), d > 0, () -> setupPrice = clampPrice(setupPrice + d)));
         }
         setSlot(22, new GuiElementBuilder(Items.GOLD_INGOT).setName(line("Price each: " + Cash.fmt(setupPrice), ChatFormatting.YELLOW))
-                .addLoreLine(line("Allowed: " + Cash.fmt(mi.minOrder()) + " to " + Cash.fmt(mi.maxOrder()), ChatFormatting.GRAY)));
+                .addLoreLine(line("Allowed: " + Cash.fmt(mi.minOrder()) + " to " + Cash.fmt(mi.maxOrder()), ChatFormatting.GRAY))
+                .addLoreLine(line("Click to type a price", ChatFormatting.YELLOW))
+                .setCallback(() -> typePrice()));
 
         long top = setupBuy ? OrderBook.bestBuy(mi.id()) : OrderBook.bestSell(mi.id());
         setSlot(29, button(Items.LIME_STAINED_GLASS_PANE, "Top order " + (setupBuy ? "+" : "-") + "1c", ChatFormatting.GREEN, () -> {
@@ -298,6 +351,35 @@ public class ShopGUI extends SimpleGui {
         setSlot(40, confirm);
 
         setSlot(45, button(Items.ARROW, "Back", ChatFormatting.YELLOW, () -> { status = null; go(View.ITEM); }));
+    }
+
+    private void typeAmount() {
+        ServerPlayer p = getPlayer();
+        int max = maxQty();
+        new NumberInputGui(p, "Amount: " + selected.plainName(), String.valueOf(setupQty),
+                List.of("1 to " + max, "Examples: 64, 2s (2 stacks), 1k (1000)"),
+                text -> NumberInputGui.parseAmount(text, max),
+                v -> {
+                    ShopGUI next = new ShopGUI(p, this);
+                    next.setupQty = (int) (long) v;
+                    next.redraw();
+                    next.open();
+                }).open();
+    }
+
+    private void typePrice() {
+        ServerPlayer p = getPlayer();
+        MarketItem mi = selected;
+        new NumberInputGui(p, "Price each: " + mi.plainName(), Cash.fmt(setupPrice).substring(1),
+                List.of("Allowed: " + Cash.fmt(mi.minOrder()) + " to " + Cash.fmt(mi.maxOrder()),
+                        "Examples: 1.25 or $1.25 (dollars), 75c (cents)"),
+                text -> NumberInputGui.parsePrice(text, mi.minOrder(), mi.maxOrder()),
+                v -> {
+                    ShopGUI next = new ShopGUI(p, this);
+                    next.setupPrice = v;
+                    next.redraw();
+                    next.open();
+                }).open();
     }
 
     private GuiElementBuilder step(String label, boolean plus, Runnable action) {

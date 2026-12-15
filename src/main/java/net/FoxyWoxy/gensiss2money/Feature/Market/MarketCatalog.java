@@ -37,7 +37,10 @@ public final class MarketCatalog {
         String item;
         double sell;
         double buy;
-        Row(String item, double sell, double buy) { this.item = item; this.sell = sell; this.buy = buy; }
+        String category; // ORES, WOOD, STONE, EARTH, CRAFTED, DROPS or OTHER
+        Row(String item, double sell, double buy, String category) {
+            this.item = item; this.sell = sell; this.buy = buy; this.category = category;
+        }
     }
 
     private static Map<String, MarketItem> items = new LinkedHashMap<>();
@@ -71,7 +74,9 @@ public final class MarketCatalog {
                 System.err.println("[GenesisS2Money] market: " + r.item + " needs 0 <= sell < buy, skipped");
                 continue;
             }
-            MarketItem mi = new MarketItem(id.toString(), item.get(), r.sell, r.buy);
+            Category cat = Category.parse(r.category);
+            if (cat == null) cat = defaultCategory(id.toString()); // older files have no category column
+            MarketItem mi = new MarketItem(id.toString(), item.get(), r.sell, r.buy, cat);
             if (!mi.canOrder()) {
                 System.err.println("[GenesisS2Money] market: " + r.item + " sell/buy are too close for shop orders"
                         + " (needs a whole cent between them). It still works in /sell and /buy.");
@@ -79,6 +84,13 @@ public final class MarketCatalog {
             loaded.put(mi.id(), mi);
         }
         items = loaded;
+    }
+
+    private static Category defaultCategory(String id) {
+        for (Row d : defaults()) {
+            if (d.item.equals(id)) return Category.parse(d.category);
+        }
+        return Category.OTHER;
     }
 
     public static Collection<MarketItem> all() { return items.values(); }
@@ -180,8 +192,26 @@ public final class MarketCatalog {
 
     private static double round(double v) { return Math.round(v * 10000.0) / 10000.0; }
 
+    private static final java.util.Set<String> STONE = java.util.Set.of("cobblestone", "stone", "stone_bricks", "granite",
+            "diorite", "andesite", "cobbled_deepslate", "deepslate", "deepslate_bricks", "tuff", "blackstone",
+            "netherrack", "end_stone", "obsidian");
+    private static final java.util.Set<String> EARTH = java.util.Set.of("dirt", "gravel", "sand", "red_sand", "sandstone",
+            "red_sandstone", "clay_ball", "clay");
+    private static final java.util.Set<String> CRAFTED = java.util.Set.of("brick", "bricks", "glass", "white_wool");
+    private static final java.util.Set<String> DROPS = java.util.Set.of("flint", "string", "feather", "bone", "leather", "gunpowder");
+
+    /** Category for the built-in defaults (anything not listed here is an ore/gem or one of its blocks). */
+    private static Category guess(String id) {
+        if (id.endsWith("_log") || id.endsWith("_stem") || id.endsWith("_planks") || id.equals("bamboo_block")) return Category.WOOD;
+        if (STONE.contains(id)) return Category.STONE;
+        if (EARTH.contains(id)) return Category.EARTH;
+        if (CRAFTED.contains(id)) return Category.CRAFTED;
+        if (DROPS.contains(id)) return Category.DROPS;
+        return Category.ORES;
+    }
+
     private static void add(List<Row> rows, String id, double sell, double buy) {
-        rows.add(new Row(id.contains(":") ? id : "minecraft:" + id, round(sell), round(buy)));
+        rows.add(new Row(id.contains(":") ? id : "minecraft:" + id, round(sell), round(buy), guess(id).name()));
     }
 
     /** An ingot/gem, its storage block (x multiplier), and optionally the raw ore (90%) with its block. */
