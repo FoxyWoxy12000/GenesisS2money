@@ -161,6 +161,7 @@ public final class MarketCatalog {
         add(r, "deepslate", 0.1, 15);
         add(r, "deepslate_bricks", 0.2, 20);
         add(r, "tuff", 0.1, 14);
+        add(r, "calcite", 0.1, 14);
         add(r, "blackstone", 0.1, 14);
         add(r, "netherrack", 0.1, 8);
         add(r, "end_stone", 0.5, 40);
@@ -193,7 +194,7 @@ public final class MarketCatalog {
     private static double round(double v) { return Math.round(v * 10000.0) / 10000.0; }
 
     private static final java.util.Set<String> STONE = java.util.Set.of("cobblestone", "stone", "stone_bricks", "granite",
-            "diorite", "andesite", "cobbled_deepslate", "deepslate", "deepslate_bricks", "tuff", "blackstone",
+            "diorite", "andesite", "cobbled_deepslate", "deepslate", "deepslate_bricks", "tuff","calcite", "blackstone",
             "netherrack", "end_stone", "obsidian");
     private static final java.util.Set<String> EARTH = java.util.Set.of("dirt", "gravel", "sand", "red_sand", "sandstone",
             "red_sandstone", "clay_ball", "clay");

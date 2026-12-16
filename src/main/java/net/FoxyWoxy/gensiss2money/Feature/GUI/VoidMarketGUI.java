@@ -24,8 +24,12 @@ import java.util.List;
 /**
  * /sell and /buy: the instant market. The void pays little and charges a lot (see MarketCatalog).
  *
- * Layout: top row = status, category tabs, switch sell/buy. Middle = items. Bottom row = page arrows,
- * amount buttons (x1, x16, x64, Max, Custom = type it in an anvil), "sell everything", player shop.
+ * Normal mode: clicking an item opens a page to pick the amount, then Confirm, so nothing is bought or sold by accident.
+ * Quick mode (toggle on the main page, remembered per player): the amount buttons on the bottom row are used and
+ * a click on an item trades straight away.
+ *
+ * Main page layout: top row = info (click for /shop), category tabs, switch sell/buy. Middle = items.
+ * Bottom row = page arrows, amount buttons (quick mode only), "sell everything", quick mode toggle.
  */
 public class VoidMarketGUI extends SimpleGui {
     public enum Mode { SELL, BUY }
@@ -34,6 +38,7 @@ public class VoidMarketGUI extends SimpleGui {
     private static final int[] QTY = {1, 16, 64, Integer.MAX_VALUE};
     private static final String[] QTY_LABEL = {"x1", "x16", "x64", "Max"};
     private static final int CUSTOM = 4; // qtyIndex of the typed-in amount
+    private static final String QUICK_TAG = "genesis_quick_trade"; // stored on the player, so it is remembered
 
     private final Mode mode;
     private final List<MarketItem> all = new ArrayList<>(MarketCatalog.all());
@@ -41,6 +46,8 @@ public class VoidMarketGUI extends SimpleGui {
     private int qtyIndex = 0;
     private int customQty = 1;
     private int page = 0;
+    private MarketItem selected = null; // normal mode: the item whose amount page is open
+    private int detailQty = 1;
     private boolean armed = false; // "sell everything" needs a second click
     private String status = null;
     private boolean statusOk = true;
@@ -59,6 +66,8 @@ public class VoidMarketGUI extends SimpleGui {
         this.qtyIndex = from.qtyIndex;
         this.customQty = from.customQty;
         this.page = from.page;
+        this.selected = from.selected;
+        this.detailQty = from.detailQty;
         this.status = from.status;
         this.statusOk = from.statusOk;
         redraw();
@@ -66,6 +75,17 @@ public class VoidMarketGUI extends SimpleGui {
 
     private static Component line(String text, ChatFormatting color) {
         return Component.literal(text).withStyle(s -> s.withColor(color).withItalic(false));
+    }
+
+    private boolean quick() { return getPlayer().getTags().contains(QUICK_TAG); }
+
+    private void toggleQuick() {
+        if (quick()) getPlayer().removeTag(QUICK_TAG);
+        else getPlayer().addTag(QUICK_TAG);
+        armed = false;
+        selected = null;
+        Cash.play(getPlayer(), SoundEvents.EXPERIENCE_ORB_PICKUP, 0.4f, 1.4f);
+        redraw();
     }
 
     private int requested() { return qtyIndex == CUSTOM ? customQty : QTY[qtyIndex]; }
@@ -80,17 +100,24 @@ public class VoidMarketGUI extends SimpleGui {
     // ---------------- drawing ----------------
 
     private void redraw() {
-        ServerPlayer p = getPlayer();
         for (int i = 0; i < 54; i++) {
             setSlot(i, new GuiElementBuilder(Items.GRAY_STAINED_GLASS_PANE).hideTooltip());
         }
+        if (!quick() && selected != null) drawDetail();
+        else drawList();
+    }
+
+    private void drawList() {
+        ServerPlayer p = getPlayer();
+        boolean quick = quick();
         setTitle(Component.literal(mode == Mode.SELL ? "Sell to the Void" : "Buy from the Void"));
 
         // ---- top row: status, tabs, switch
         GuiElementBuilder info = new GuiElementBuilder(mode == Mode.SELL ? Items.HOPPER : Items.ENDER_CHEST)
                 .setName(line(mode == Mode.SELL ? "The void buys cheap" : "The void sells dear", ChatFormatting.GOLD))
                 .addLoreLine(line("You have " + Cash.fmt(Cash.carried(p)), ChatFormatting.WHITE))
-                .addLoreLine(line("Want a fair price? Trade with players on /shop.", ChatFormatting.GRAY));
+                .addLoreLine(line("Want a fair price? Click here for the player shop (/shop).", ChatFormatting.GRAY))
+                .setCallback(() -> new ShopGUI(p).open());
         if (status != null) info.addLoreLine(line(status, statusOk ? ChatFormatting.GREEN : ChatFormatting.RED));
         setSlot(0, info);
 
@@ -118,18 +145,23 @@ public class VoidMarketGUI extends SimpleGui {
                     .setCallback(() -> { page++; armed = false; redraw(); }));
         }
 
-        for (int i = 0; i < QTY.length; i++) {
-            final int index = i;
-            setSlot(46 + i, qtyButton(QTY_LABEL[i], index));
+        if (quick) {
+            for (int i = 0; i < QTY.length; i++) {
+                setSlot(46 + i, qtyButton(QTY_LABEL[i], i));
+            }
+            setSlot(50, qtyButton(qtyIndex == CUSTOM ? "x" + customQty : "Custom", CUSTOM));
         }
-        setSlot(50, qtyButton(qtyIndex == CUSTOM ? "x" + customQty : "Custom", CUSTOM));
 
         if (mode == Mode.SELL) drawSellAll();
 
-        setSlot(52, new GuiElementBuilder(Items.EMERALD)
-                .setName(line("Player shop (/shop)", ChatFormatting.GREEN))
-                .addLoreLine(line("Better prices than the void.", ChatFormatting.GRAY))
-                .setCallback(() -> new ShopGUI(p).open()));
+        GuiElementBuilder toggle = new GuiElementBuilder(Items.LEVER)
+                .setName(line("Quick mode: " + (quick ? "ON" : "OFF"), quick ? ChatFormatting.GREEN : ChatFormatting.RED))
+                .addLoreLine(line(quick ? "Clicking an item trades straight away." : "Clicking an item opens an amount page with a confirm button.",
+                        ChatFormatting.GRAY))
+                .addLoreLine(line("Click to switch", ChatFormatting.YELLOW))
+                .setCallback(() -> toggleQuick());
+        if (quick) toggle.glow();
+        setSlot(52, toggle);
     }
 
     private GuiElementBuilder qtyButton(String label, int index) {
@@ -194,7 +226,9 @@ public class VoidMarketGUI extends SimpleGui {
             int qty = Math.min(requested(), have);
             b.addLoreLine(line("The void pays " + Cash.fmtUnit(mi.sell()) + " each", ChatFormatting.GOLD))
                     .addLoreLine(line("You have: " + have, ChatFormatting.WHITE));
-            if (qty > 0) {
+            if (!quick()) {
+                b.addLoreLine(line("Click: choose how many to sell", ChatFormatting.YELLOW));
+            } else if (qty > 0) {
                 long pay = mi.sellValue(qty);
                 b.addLoreLine(line(pay >= 1 ? "Click: sell " + qty + " for " + Cash.fmt(pay)
                         : "Click: " + qty + " is worth under a cent", ChatFormatting.YELLOW));
@@ -202,11 +236,13 @@ public class VoidMarketGUI extends SimpleGui {
             if (bestBuy > 0) {
                 b.addLoreLine(line("A player will pay " + Cash.fmt(bestBuy) + " each in /shop", ChatFormatting.GREEN));
             }
-            b.setCallback(() -> doSell(mi));
+            b.setCallback(() -> { if (quick()) doSell(mi); else openDetail(mi); });
         } else {
             int qty = VoidMarket.affordableQty(p, mi, requested());
             b.addLoreLine(line("The void charges " + Cash.fmtUnit(mi.buy()) + " each", ChatFormatting.GOLD));
-            if (qty > 0) {
+            if (!quick()) {
+                b.addLoreLine(line("Click: choose how many to buy", ChatFormatting.YELLOW));
+            } else if (qty > 0) {
                 b.addLoreLine(line("Click: buy " + qty + " for " + Cash.fmt(mi.buyCost(qty)), ChatFormatting.YELLOW));
             } else {
                 b.addLoreLine(line("You can't afford or carry any", ChatFormatting.RED));
@@ -214,7 +250,7 @@ public class VoidMarketGUI extends SimpleGui {
             if (bestSell > 0) {
                 b.addLoreLine(line("A player sells for " + Cash.fmt(bestSell) + " each in /shop", ChatFormatting.GREEN));
             }
-            b.setCallback(() -> doBuy(mi));
+            b.setCallback(() -> { if (quick()) doBuy(mi); else openDetail(mi); });
         }
         return b;
     }
@@ -237,6 +273,119 @@ public class VoidMarketGUI extends SimpleGui {
                 .setCallback(() -> sellAll());
         if (armed) b.glow();
         setSlot(51, b);
+    }
+
+    // ---------------- amount page (normal mode) ----------------
+
+    private void openDetail(MarketItem mi) {
+        selected = mi;
+        detailQty = 1;
+        status = null;
+        armed = false;
+        redraw();
+    }
+
+    /** Most that makes sense on the amount page: what you own when selling, what you can afford and carry when buying. */
+    private int detailMax() {
+        ServerPlayer p = getPlayer();
+        if (mode == Mode.SELL) return Math.max(1, ItemUtil.count(p, selected.item()));
+        return Math.max(1, VoidMarket.affordableQty(p, selected, Integer.MAX_VALUE));
+    }
+
+    private void drawDetail() {
+        ServerPlayer p = getPlayer();
+        MarketItem mi = selected;
+        int max = detailMax();
+        detailQty = Math.max(1, Math.min(max, detailQty));
+        boolean sell = mode == Mode.SELL;
+        setTitle(Component.literal((sell ? "Sell " : "Buy ") + mi.plainName()));
+
+        int have = ItemUtil.count(p, mi.item());
+        GuiElementBuilder icon = GuiElementBuilder.from(new ItemStack(mi.item()));
+        if (sell) {
+            icon.addLoreLine(line("The void pays " + Cash.fmtUnit(mi.sell()) + " each", ChatFormatting.GOLD))
+                    .addLoreLine(line("You have: " + have, ChatFormatting.WHITE));
+            long bestBuy = OrderBook.bestBuy(mi.id());
+            if (bestBuy > 0) icon.addLoreLine(line("A player will pay " + Cash.fmt(bestBuy) + " each in /shop", ChatFormatting.GREEN));
+        } else {
+            icon.addLoreLine(line("The void charges " + Cash.fmtUnit(mi.buy()) + " each", ChatFormatting.GOLD))
+                    .addLoreLine(line("You have " + Cash.fmt(Cash.carried(p)), ChatFormatting.WHITE));
+            long bestSell = OrderBook.bestSell(mi.id());
+            if (bestSell > 0) icon.addLoreLine(line("A player sells for " + Cash.fmt(bestSell) + " each in /shop", ChatFormatting.GREEN));
+        }
+        setSlot(4, icon);
+
+        // amount row
+        int[] deltas = {-64, -16, -1, 1, 16, 64};
+        int[] slots = {10, 11, 12, 14, 15, 16};
+        for (int i = 0; i < deltas.length; i++) setSlot(slots[i], step(deltas[i]));
+        setSlot(13, new GuiElementBuilder(Items.PAPER)
+                .setName(line("Amount: " + detailQty, ChatFormatting.YELLOW))
+                .addLoreLine(line("Most: " + max, ChatFormatting.GRAY))
+                .addLoreLine(line("Click to type an amount", ChatFormatting.YELLOW))
+                .setCallback(() -> typeDetailAmount()));
+        setSlot(17, new GuiElementBuilder(Items.NETHER_STAR).setName(line("Max (" + max + ")", ChatFormatting.YELLOW))
+                .setCallback(() -> {
+                    detailQty = detailMax();
+                    Cash.play(p, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.3f, 1.6f);
+                    redraw();
+                }));
+
+        // summary + confirm
+        boolean possible;
+        String summary;
+        if (sell) {
+            long pay = mi.sellValue(detailQty);
+            possible = have > 0 && pay >= 1;
+            summary = have <= 0 ? "You have none to sell"
+                    : pay < 1 ? detailQty + " is worth under a cent, pick more"
+                      : "Sell " + detailQty + " for " + Cash.fmt(pay);
+        } else {
+            long cost = mi.buyCost(detailQty);
+            possible = VoidMarket.affordableQty(p, mi, detailQty) >= detailQty;
+            summary = possible ? "Buy " + detailQty + " for " + Cash.fmt(cost)
+                    : "You can't afford or carry " + detailQty;
+        }
+        GuiElementBuilder confirm = new GuiElementBuilder(possible ? Items.LIME_STAINED_GLASS_PANE : Items.BARRIER)
+                .setName(line(summary, possible ? ChatFormatting.GREEN : ChatFormatting.RED));
+        if (possible) {
+            confirm.addLoreLine(line("Click to confirm", ChatFormatting.YELLOW));
+            confirm.setCallback(() -> {
+                feedback(sell ? VoidMarket.sell(p, mi, detailQty) : VoidMarket.buy(p, mi, detailQty));
+                selected = null;
+                redraw();
+            });
+        }
+        if (status != null) confirm.addLoreLine(line(status, statusOk ? ChatFormatting.GREEN : ChatFormatting.RED));
+        setSlot(31, confirm);
+
+        setSlot(45, new GuiElementBuilder(Items.ARROW).setName(line("Back", ChatFormatting.YELLOW))
+                .setCallback(() -> { selected = null; redraw(); }));
+    }
+
+    private GuiElementBuilder step(int delta) {
+        boolean plus = delta > 0;
+        return new GuiElementBuilder(plus ? Items.LIME_STAINED_GLASS_PANE : Items.RED_STAINED_GLASS_PANE)
+                .setName(line((plus ? "+" : "-") + Math.abs(delta), plus ? ChatFormatting.GREEN : ChatFormatting.RED))
+                .setCallback(() -> {
+                    detailQty = (int) Math.max(1, Math.min(detailMax(), (long) detailQty + delta));
+                    Cash.play(getPlayer(), SoundEvents.EXPERIENCE_ORB_PICKUP, 0.2f, plus ? 1.6f : 1.2f);
+                    redraw();
+                });
+    }
+
+    private void typeDetailAmount() {
+        ServerPlayer p = getPlayer();
+        int max = detailMax();
+        new NumberInputGui(p, "Amount: " + selected.plainName(), String.valueOf(detailQty),
+                List.of("1 to " + max, "Examples: 64, 2s (2 stacks), 1k (1000)"),
+                text -> NumberInputGui.parseAmount(text, max),
+                v -> {
+                    VoidMarketGUI next = new VoidMarketGUI(p, this);
+                    next.detailQty = (int) (long) v;
+                    next.redraw();
+                    next.open();
+                }).open();
     }
 
     // ---------------- actions ----------------
