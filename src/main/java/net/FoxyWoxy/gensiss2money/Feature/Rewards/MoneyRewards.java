@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.Rewards;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
 import net.FoxyWoxy.gensiss2money.Core.Items.ModItems;
 import net.FoxyWoxy.gensiss2money.Core.Items.Money;
@@ -39,7 +40,8 @@ public class MoneyRewards {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             Leaderboard.touch(handler.getPlayer()); // keeps the name on the leaderboard current
             Leaderboard.syncAdvancements(handler.getPlayer()); // drops credit for advancements revoked while offline
-            if (claim(handler.getPlayer())) {
+            if (claim(handler.getPlayer())
+                    && DebugToggles.allowed(handler.getPlayer(), DebugToggles.Feature.DAILY_POPUP)) {
                 pendingOpen.put(handler.getPlayer().getUUID(), 40);
             }
         });
@@ -65,8 +67,8 @@ public class MoneyRewards {
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity instanceof Monster
                     && source.getEntity() instanceof ServerPlayer p
-                    && p.getRandom().nextFloat() < 0.05f) {
-                give(p, Money.CENT, 1 + p.getRandom().nextInt(5));
+                    && p.getRandom().nextDouble() * 100 < MoneyConfig.mobDropChance) {
+                mobDrop(p);
             }
         });
     }
@@ -118,6 +120,7 @@ public class MoneyRewards {
 
     /** Pays today's reward if it hasn't been claimed. Returns true if it paid. */
     public static boolean claim(ServerPlayer p) {
+        if (!DebugToggles.allowed(p, DebugToggles.Feature.DAILY)) return false;
         if (claimedToday(p)) return false;
         int streak = currentStreak(p);
         p.setAttached(DAILY, new DailyData(LocalDate.now().toString(), streak));
@@ -139,6 +142,11 @@ public class MoneyRewards {
     // ---------------- items ----------------
 
     //------------------ helpers --------------
+    public static void mobDrop(ServerPlayer p) {
+        if (!DebugToggles.allowed(p, DebugToggles.Feature.MOB_DROPS)) return;
+        give(p, Money.CENT, 1 + p.getRandom().nextInt(MoneyConfig.mobDropMaxCents));
+    }
+
     public static void give(ServerPlayer player, Money m, int count) {
         Cash.give(player, m, count);
     }

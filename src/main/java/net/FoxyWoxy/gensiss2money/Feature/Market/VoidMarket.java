@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.Market;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -12,6 +13,9 @@ public final class VoidMarket {
 
     /** Sells up to `requested` plain copies from the inventory (Integer.MAX_VALUE = all of them). */
     public static MarketResult sell(ServerPlayer p, MarketItem mi, int requested) {
+        if (!DebugToggles.allowed(p, DebugToggles.Feature.SELL)) {
+            return MarketResult.fail(DebugToggles.disabledText(DebugToggles.Feature.SELL));
+        }
         int have = ItemUtil.count(p, mi.item());
         int qty = Math.min(requested, have);
         if (qty <= 0) return MarketResult.fail("You have no " + mi.plainName() + " to sell.");
@@ -38,6 +42,9 @@ public final class VoidMarket {
 
     /** Buys up to `requested` items from the void (Integer.MAX_VALUE = as many as you can afford and carry). */
     public static MarketResult buy(ServerPlayer p, MarketItem mi, int requested) {
+        if (!DebugToggles.allowed(p, DebugToggles.Feature.BUY)) {
+            return MarketResult.fail(DebugToggles.disabledText(DebugToggles.Feature.BUY));
+        }
         if (ItemUtil.roomFor(p, mi.item()) <= 0) return MarketResult.fail("Your inventory is full.");
         int qty = affordableQty(p, mi, requested);
         if (qty <= 0) {

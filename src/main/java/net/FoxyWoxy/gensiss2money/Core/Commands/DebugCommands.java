@@ -63,6 +63,7 @@ import java.util.function.Function;
  *  storage status | migrate
  *  gui <daily|advancements|leaderboard|wallet|atm|sell|buy|shop> <players>
  *  config show | reload
+ *  (status, toggle, block, set, player, selftest and test are in DebugExtras)
  */
 public final class DebugCommands {
     private DebugCommands() {}
@@ -83,7 +84,16 @@ public final class DebugCommands {
                                         .then(marketTree())
                                         .then(storageTree())
                                         .then(guiTree())
-                                        .then(configTree())))));
+                                        .then(configTree())
+                                        .then(DebugExtras.statusTree())
+                                        .then(DebugExtras.toggleTree())
+                                        .then(DebugExtras.blockTree(true))
+                                        .then(DebugExtras.blockTree(false))
+                                        .then(DebugExtras.blockedTree())
+                                        .then(DebugExtras.setTree())
+                                        .then(DebugExtras.playerTree())
+                                        .then(DebugExtras.selfTestTree())
+                                        .then(DebugExtras.testTree())))));
     }
 
     // ================= balance =================
@@ -304,7 +314,7 @@ public final class DebugCommands {
                                     for (ServerPlayer p : EntityArgument.getPlayers(ctx, "targets")) {
                                         if (MoneyRewards.claim(p)) paid++;
                                     }
-                                    say(ctx.getSource(), "Claimed for " + paid + " player(s), the rest already claimed today");
+                                    say(ctx.getSource(), "Claimed for " + paid + " player(s), the rest already claimed today or have daily off");
                                     return paid;
                                 })))
                 .then(Commands.literal("reset")
@@ -653,8 +663,14 @@ public final class DebugCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> guiOf(String name, Function<ServerPlayer, SimpleGui> factory) {
         return Commands.literal(name)
                 .then(Commands.argument("targets", EntityArgument.players())
-                        .executes(ctx -> run(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
-                                p -> factory.apply(p).open(), "Opened " + name)));
+                        .executes(ctx -> {
+                            var players = EntityArgument.getPlayers(ctx, "targets");
+                            int opened = 0;
+                            for (ServerPlayer p : players) if (factory.apply(p).open()) opened++;
+                            say(ctx.getSource(), "Opened " + name + " for " + opened + " of " + players.size()
+                                    + " player(s)" + (opened < players.size() ? " (the rest have it disabled)" : ""));
+                            return opened;
+                        }));
     }
 
     // ================= config =================

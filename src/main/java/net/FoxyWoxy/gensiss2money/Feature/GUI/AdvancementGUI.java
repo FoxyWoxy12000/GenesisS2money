@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.GUI;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
@@ -58,6 +59,20 @@ public class AdvancementGUI extends SimpleGui {
     private final List<Group> groups;
     private int tab = 0;
     private int page = 0;
+
+    private DebugToggles.Feature feature() {
+        return DebugToggles.Feature.ADVANCEMENT_MENU;
+    }
+
+    @Override
+    public boolean open() {
+        return DebugToggles.check(getPlayer(), feature()) && super.open();
+    }
+
+    @Override
+    public void onTick() {
+        if (!DebugToggles.allowed(getPlayer(), feature())) close(); // switched off while open
+    }
 
     public AdvancementGUI(ServerPlayer player) {
         super(MenuType.GENERIC_9x6, player, false);

@@ -39,6 +39,50 @@ public final class MoneyConfig {
     public static int marketMaxOrders = 14;        // open orders per player (1-36, the order screen has 36 slots)
     public static int marketMaxAmount = 71680;     // most items in one order
 
+    // money from killing monsters
+    public static double mobDropChance = 5.0; // percent
+    public static int mobDropMaxCents = 5;    // drops 1 to this many cents
+
+    /** Debug: changes one option in the file and reloads. Returns an error message, or null if it worked. */
+    public static String set(String key, String value) {
+        if (key.equals("storage_in_world")) return "storage_in_world can only be changed in the file, with a restart";
+        Properties props = new Properties();
+        try {
+            try (var in = Files.newInputStream(FILE)) { props.load(in); }
+            String old = props.getProperty(key);
+            if (old == null) return "Unknown option: " + key;
+            if (old.equals("true") || old.equals("false")) {
+                if (!value.equals("true") && !value.equals("false")) return key + " must be true or false";
+            } else if (key.equals("full_inventory_mode")) {
+                if (!Set.of("balance", "cursor", "drop").contains(value)) return "Use balance, cursor or drop";
+            } else {
+                try {
+                    if (old.contains(".")) {
+                        double d = Double.parseDouble(value);
+                        if (!Double.isFinite(d) || d < 0) return key + " must be 0 or more";
+                    } else if (Integer.parseInt(value) < 0) {
+                        return key + " must be 0 or more";
+                    }
+                } catch (NumberFormatException e) {
+                    return "Not a valid number for " + key + ": " + value;
+                }
+            }
+            props.setProperty(key, value);
+            try (var out = Files.newOutputStream(FILE)) { props.store(out, "GenesisS2 Money"); }
+        } catch (IOException e) {
+            return "Could not write the config: " + e.getMessage();
+        }
+        load();
+        return null;
+    }
+
+    /** Every option as it is in the file. */
+    public static Properties options() {
+        Properties props = new Properties();
+        try (var in = Files.newInputStream(FILE)) { props.load(in); } catch (IOException e) { e.printStackTrace(); }
+        return props;
+    }
+
     public static void load() {
         Properties props = new Properties();
         try {
@@ -65,6 +109,8 @@ public final class MoneyConfig {
             marketOrderExpiryHours = Math.max(0, parseInt(props.getProperty("market_order_expiry_hours"), marketOrderExpiryHours));
             marketPayToBalance = Boolean.parseBoolean(props.getProperty("market_pay_to_balance", String.valueOf(marketPayToBalance)));
             storageInWorld = Boolean.parseBoolean(props.getProperty("storage_in_world", String.valueOf(storageInWorld)));
+            mobDropChance = Math.max(0, Math.min(100, parseDouble(props.getProperty("mob_drop_chance_percent"), mobDropChance)));
+            mobDropMaxCents = Math.max(1, Math.min(10_000, parseInt(props.getProperty("mob_drop_max_cents"), mobDropMaxCents)));
 
             // write the file back so the options always exist for you to edit
             props.setProperty("keep_balance_wallet", String.valueOf(keepBalanceWallet));
@@ -82,6 +128,8 @@ public final class MoneyConfig {
             props.setProperty("market_order_expiry_hours", String.valueOf(marketOrderExpiryHours));
             props.setProperty("market_pay_to_balance", String.valueOf(marketPayToBalance));
             props.setProperty("storage_in_world", String.valueOf(storageInWorld));
+            props.setProperty("mob_drop_chance_percent", String.valueOf(mobDropChance));
+            props.setProperty("mob_drop_max_cents", String.valueOf(mobDropMaxCents));
             try (var out = Files.newOutputStream(FILE)) {
                 props.store(out, "GenesisS2 Money. full_inventory_mode = balance | cursor | drop");
             }

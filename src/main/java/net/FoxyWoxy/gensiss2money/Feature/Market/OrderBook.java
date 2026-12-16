@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.Market;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
@@ -116,7 +117,7 @@ public final class OrderBook {
 
             @Override
             public void onEndTick(MinecraftServer server) {
-                if (++ticks % 1200 == 20) sweepExpired(server); // about once a minute
+                if (++ticks % 1200 == 20 && DebugToggles.isOn(DebugToggles.Feature.ORDER_EXPIRY)) sweepExpired(server); // about once a minute
             }
         });
     }
@@ -315,6 +316,9 @@ public final class OrderBook {
     }
 
     public static MarketResult placeBuy(ServerPlayer p, MarketItem mi, int qty, long price) {
+        for (DebugToggles.Feature f : List.of(DebugToggles.Feature.SHOP, DebugToggles.Feature.ORDERS)) {
+            if (!DebugToggles.allowed(p, f)) return MarketResult.fail(DebugToggles.disabledText(f));
+        }
         String error = validate(p, mi, qty, price);
         if (error != null) return MarketResult.fail(error);
 
@@ -352,6 +356,9 @@ public final class OrderBook {
     }
 
     public static MarketResult placeSell(ServerPlayer p, MarketItem mi, int qty, long price) {
+        for (DebugToggles.Feature f : List.of(DebugToggles.Feature.SHOP, DebugToggles.Feature.ORDERS)) {
+            if (!DebugToggles.allowed(p, f)) return MarketResult.fail(DebugToggles.disabledText(f));
+        }
         String error = validate(p, mi, qty, price);
         if (error != null) return MarketResult.fail(error);
         if (ItemUtil.count(p, mi.item()) < qty) {

@@ -188,6 +188,8 @@ public final class MarketCatalog {
         add(r, "bone", 0.3, 10);
         add(r, "leather", 1, 30);
         add(r, "gunpowder", 1, 40);
+        add(r, "slime_ball", 3, 100);
+        add(r, "slime_block", 27, 900);
         return r;
     }
 
@@ -199,7 +201,7 @@ public final class MarketCatalog {
     private static final java.util.Set<String> EARTH = java.util.Set.of("dirt", "gravel", "sand", "red_sand", "sandstone",
             "red_sandstone", "clay_ball", "clay");
     private static final java.util.Set<String> CRAFTED = java.util.Set.of("brick", "bricks", "glass", "white_wool");
-    private static final java.util.Set<String> DROPS = java.util.Set.of("flint", "string", "feather", "bone", "leather", "gunpowder");
+    private static final java.util.Set<String> DROPS = java.util.Set.of("flint", "string", "feather", "bone", "leather", "gunpowder","slime_ball","slime_block");
 
     /** Category for the built-in defaults (anything not listed here is an ore/gem or one of its blocks). */
     private static Category guess(String id) {

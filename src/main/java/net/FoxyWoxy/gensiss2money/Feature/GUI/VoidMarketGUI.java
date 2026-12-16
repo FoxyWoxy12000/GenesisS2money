@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.GUI;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
@@ -52,6 +53,15 @@ public class VoidMarketGUI extends SimpleGui {
     private String status = null;
     private boolean statusOk = true;
 
+    private DebugToggles.Feature feature() {
+        return mode == Mode.SELL ? DebugToggles.Feature.SELL : DebugToggles.Feature.BUY;
+    }
+
+    @Override
+    public boolean open() {
+        return DebugToggles.check(getPlayer(), feature()) && super.open();
+    }
+
     public VoidMarketGUI(ServerPlayer player, Mode mode) {
         super(MenuType.GENERIC_9x6, player, false);
         this.mode = mode;
@@ -95,6 +105,11 @@ public class VoidMarketGUI extends SimpleGui {
         List<MarketItem> out = new ArrayList<>();
         for (MarketItem mi : all) if (mi.category() == cat) out.add(mi);
         return out;
+    }
+
+    @Override
+    public void onTick() {
+        if (!DebugToggles.allowed(getPlayer(), feature())) close(); // switched off while open
     }
 
     // ---------------- drawing ----------------
@@ -426,6 +441,7 @@ public class VoidMarketGUI extends SimpleGui {
     }
 
     private void sellAll() {
+        if (!DebugToggles.check(getPlayer(), DebugToggles.Feature.SELL)) return;
         if (!armed) {
             armed = true;
             redraw();

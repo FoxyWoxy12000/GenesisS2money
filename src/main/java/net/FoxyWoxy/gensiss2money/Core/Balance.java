@@ -21,6 +21,10 @@ public class Balance {
     public static void add(ServerPlayer player, long cents) {
         boolean hadMoney = get(player) > 0;
         player.setAttached(TYPE, get(player) + cents);
+        if (DebugToggles.isOn(DebugToggles.Feature.LOG_MONEY)) {
+            System.out.println("[genesiss2money] balance " + player.getName().getString() + " " + (cents < 0 ? "-" : "+")
+                    + Cash.fmt(Math.abs(cents)) + " = " + Cash.fmt(get(player)));
+        }
         if (hadMoney != (get(player) > 0)) {
             player.inventoryMenu.sendAllDataToRemote(); // re-send items so the wallet model updates
         }

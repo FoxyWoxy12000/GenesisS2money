@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.GUI;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import net.FoxyWoxy.gensiss2money.Core.Balance;
@@ -34,6 +35,17 @@ public class MoneyConvertGUI extends SimpleGui {
     private final @Nullable AtmHolder screen; // null for the wallet
     private int flashLeft = 0;
 
+    private DebugToggles.Feature feature() {
+        return "ATM".equals(name) ? DebugToggles.Feature.ATM : DebugToggles.Feature.WALLET;
+    }
+
+    @Override
+    public boolean open() {
+        if (DebugToggles.check(getPlayer(), feature())) return super.open();
+        if (screen != null) screen.show(AtmHolder.IDLE);
+        return false;
+    }
+
     public MoneyConvertGUI(ServerPlayer player, String name, boolean keepBalance, @Nullable AtmHolder screen) {
         super(MenuType.GENERIC_9x3, player, false);
         this.name = name;
@@ -60,6 +72,7 @@ public class MoneyConvertGUI extends SimpleGui {
 
     private void play(SoundEvent sound, float volume, float pitch) {
         ServerPlayer p = getPlayer();
+        if (!DebugToggles.isOn(DebugToggles.Feature.SOUNDS)) return;
         p.connection.send(new ClientboundSoundPacket(
                 BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.PLAYERS,
                 p.getX(), p.getY(), p.getZ(), volume, pitch, p.getRandom().nextLong()));
@@ -168,6 +181,10 @@ public class MoneyConvertGUI extends SimpleGui {
 
     @Override
     public void onTick() {
+        if (!DebugToggles.allowed(getPlayer(), feature())) {
+            close(); // switched off while open
+            return;
+        }
         if (flashLeft > 0 && --flashLeft == 0 && screen != null) {
             screen.show(restingText());
         }

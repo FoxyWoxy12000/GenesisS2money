@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.GUI;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
@@ -30,6 +31,15 @@ public class DailyLoginGUI extends SimpleGui {
 
     private LocalDate drawnOn = LocalDate.now();
     private int ticks = 0;
+
+    private DebugToggles.Feature feature() {
+        return DebugToggles.Feature.DAILY;
+    }
+
+    @Override
+    public boolean open() {
+        return DebugToggles.check(getPlayer(), feature()) && super.open();
+    }
 
     public DailyLoginGUI(ServerPlayer player) {
         super(MenuType.GENERIC_9x3, player, false);
@@ -124,6 +134,10 @@ public class DailyLoginGUI extends SimpleGui {
 
     @Override
     public void onTick() {
+        if (!DebugToggles.allowed(getPlayer(), feature())) {
+            close();
+            return;
+        }
         if (++ticks % 20 != 0) return; // once a second
         if (!LocalDate.now().equals(drawnOn)) {
             redraw(); // midnight passed while open: new day, new state

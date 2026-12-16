@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.GUI;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
@@ -45,6 +46,15 @@ public class ShopGUI extends SimpleGui {
     private String status = null;
     private boolean statusOk = true;
 
+    private DebugToggles.Feature feature() {
+        return DebugToggles.Feature.SHOP;
+    }
+
+    @Override
+    public boolean open() {
+        return DebugToggles.check(getPlayer(), feature()) && super.open();
+    }
+
     public ShopGUI(ServerPlayer player) {
         super(MenuType.GENERIC_9x6, player, false);
         redraw();
@@ -71,6 +81,11 @@ public class ShopGUI extends SimpleGui {
 
     private static GuiElementBuilder filler() {
         return new GuiElementBuilder(Items.GRAY_STAINED_GLASS_PANE).hideTooltip();
+    }
+
+    @Override
+    public void onTick() {
+        if (!DebugToggles.allowed(getPlayer(), feature())) close(); // switched off while open
     }
 
     // ---------------- drawing ----------------
@@ -424,6 +439,7 @@ public class ShopGUI extends SimpleGui {
         }
 
         setSlot(6, button(Items.HOPPER, "Claim everything", ChatFormatting.GREEN, () -> {
+            if (!DebugToggles.check(p, DebugToggles.Feature.CLAIMS)) return;
             int n = OrderBook.claimAll(p);
             status = n > 0 ? "Claimed from " + n + " order(s)." : "Nothing to claim.";
             statusOk = n > 0;
@@ -450,6 +466,7 @@ public class ShopGUI extends SimpleGui {
             b.glow();
         }
         b.setCallback(click -> {
+            if (!DebugToggles.check(getPlayer(), DebugToggles.Feature.CLAIMS)) return;
             OrderBook.Order fresh = OrderBook.find(id); // it may have been removed since this was drawn
             if (fresh != null) {
                 MarketResult r = click.shift ? OrderBook.cancel(getPlayer(), fresh) : OrderBook.claim(getPlayer(), fresh);

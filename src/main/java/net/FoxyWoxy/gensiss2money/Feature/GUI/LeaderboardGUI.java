@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.GUI;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import eu.pb4.sgui.api.elements.GuiElementBuilder;
 import eu.pb4.sgui.api.gui.SimpleGui;
 import net.FoxyWoxy.gensiss2money.Core.Cash;
@@ -20,6 +21,20 @@ public class LeaderboardGUI extends SimpleGui {
     private static final int YOU_SLOT = 40;
 
     private Leaderboard.Sort sort = Leaderboard.Sort.EARNED;
+
+    private DebugToggles.Feature feature() {
+        return DebugToggles.Feature.LEADERBOARD;
+    }
+
+    @Override
+    public boolean open() {
+        return DebugToggles.check(getPlayer(), feature()) && super.open();
+    }
+
+    @Override
+    public void onTick() {
+        if (!DebugToggles.allowed(getPlayer(), feature())) close(); // switched off while open
+    }
 
     public LeaderboardGUI(ServerPlayer player) {
         super(MenuType.GENERIC_9x5, player, false);

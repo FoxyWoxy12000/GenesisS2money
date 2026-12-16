@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Core.Crafting;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,6 +43,10 @@ public final class CraftingManager {
 
     /** Called by the mixin: returns the vanilla recipes plus ours. */
     public static RecipeMap addTo(RecipeMap original) {
+        if (!DebugToggles.isOn(DebugToggles.Feature.CRAFTING)) {
+            added = List.of();
+            return original;
+        }
         List<RecipeHolder<?>> all = new ArrayList<>(original.values());
         List<RecipeHolder<?>> mine = new ArrayList<>();
 

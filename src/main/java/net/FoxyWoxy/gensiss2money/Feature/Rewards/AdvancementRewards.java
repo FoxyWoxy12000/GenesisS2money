@@ -1,5 +1,6 @@
 package net.FoxyWoxy.gensiss2money.Feature.Rewards;
 
+import net.FoxyWoxy.gensiss2money.Core.DebugToggles;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
@@ -139,7 +140,7 @@ public final class AdvancementRewards {
         Leaderboard.syncAdvancements(player); // recheck first: drop credit for anything revoked since
 
         int cents = centsFor(holder);
-        if (cents <= 0) return;
+        if (cents <= 0 || !DebugToggles.allowed(player, DebugToggles.Feature.ADVANCEMENT_REWARDS)) return;
         DisplayInfo info = holder.value().display().get();
 
         Cash.pay(player, cents);

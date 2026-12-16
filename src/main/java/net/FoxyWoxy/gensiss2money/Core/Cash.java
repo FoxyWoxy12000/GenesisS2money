@@ -56,6 +56,11 @@ public final class Cash {
     private static void deliver(ServerPlayer player, int[] counts) {
         Money[] all = Money.values();
         int[] rest = new int[all.length]; // what did not fit in the inventory
+        if (DebugToggles.isOn(DebugToggles.Feature.LOG_MONEY)) {
+            long total = 0;
+            for (int i = 0; i < all.length; i++) total += (long) counts[i] * all[i].cents;
+            System.out.println("[genesiss2money] items " + fmt(total) + " -> " + player.getName().getString());
+        }
 
         for (int i = all.length - 1; i >= 0; i--) {
             int count = counts[i];
@@ -200,6 +205,7 @@ public final class Cash {
     }
 
     public static void play(ServerPlayer p, SoundEvent sound, float volume, float pitch) {
+        if (!DebugToggles.isOn(DebugToggles.Feature.SOUNDS)) return;
         p.connection.send(new ClientboundSoundPacket(
                 BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), SoundSource.PLAYERS,
                 p.getX(), p.getY(), p.getZ(), volume, pitch, p.getRandom().nextLong()));
