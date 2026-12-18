@@ -188,8 +188,8 @@ public final class MarketCatalog {
         add(r, "bone", 0.3, 10);
         add(r, "leather", 1, 30);
         add(r, "gunpowder", 1, 40);
-        add(r, "slime_ball", 3, 100);
-        add(r, "slime_block", 27, 900);
+        add(r, "slime_ball", 0.33, 100);
+        add(r, "slime_block", 2.7, 900);
         return r;
     }
 
